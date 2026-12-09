@@ -447,7 +447,9 @@ function renderBattery() {
   $("volt").textContent = p.has("v") ? `${num("v")} В` : "—";
   $("ongrid").textContent = W(num("ong"));
   $("offgrid").textContent = W(num("ofg"));
-  $("batMode").textContent = p.get("m") || "";
+  // API батареи не различает «Ручной» и «UPS» — оба приходят как Manual
+  const MODES = { Auto: "Собственное потребление", AI: "ИИ", Manual: "UPS / Ручной", Passive: "Пассивный" };
+  $("batMode").textContent = MODES[p.get("m")] || p.get("m") || "";
 }
 
 function render() {
