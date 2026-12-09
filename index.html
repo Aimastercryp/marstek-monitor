@@ -30,6 +30,7 @@
   /* главный статус */
   .hero { padding: 18px 16px; }
   .hero.on  { background: color-mix(in srgb, var(--ok) 14%, var(--card)); }
+  .hero.onbat { background: color-mix(in srgb, var(--warn) 16%, var(--card)); }
   .hero.off { background: color-mix(in srgb, var(--bad) 14%, var(--card)); }
   .state { display: flex; align-items: center; gap: 10px; font-size: 28px; font-weight: 800; line-height: 1.15; }
   .state .ic { font-size: 30px; }
@@ -234,10 +235,12 @@ function send(obj) {
 // ---------- 1. главное
 function renderHero(now) {
   const g = p.get("g"), gs = num("gs");
-  $("hero").className = "card hero " + (g === "1" ? "on" : g === "0" ? "off" : "");
-  $("stIcon").textContent = g === "1" ? "💡" : g === "0" ? "🔌" : "❔";
-  $("stText").textContent = g === "1" ? "Свет есть" : g === "0" ? "Света нет" : "Свет: неизвестно";
-  $("stSince").textContent = gs && g !== "u" ? `уже ${dur(now - gs)} · с ${hm(gs)}${dm(gs) !== dm(now) ? " " + dm(gs) : ""}` : "";
+  const onBat = g === "0" && p.get("b") === "1" && num("ofg") > 30;   // дом питается от батареи
+  $("hero").className = "card hero " + (g === "1" ? "on" : onBat ? "onbat" : g === "0" ? "off" : "");
+  $("stIcon").textContent = g === "1" ? "💡" : onBat ? "🔋" : g === "0" ? "🔌" : "❔";
+  $("stText").textContent = g === "1" ? "Свет есть" : onBat ? "Работаем от батареи" : g === "0" ? "Света нет" : "Свет: неизвестно";
+  const since = gs && g !== "u" ? `уже ${dur(now - gs)} · с ${hm(gs)}${dm(gs) !== dm(now) ? " " + dm(gs) : ""}` : "";
+  $("stSince").textContent = onBat ? `В сети света нет · ${since}` : since;
   if (p.get("b") === "1") {
     const soc = num("soc"), cap = num("cap");
     $("batRow").hidden = false;
