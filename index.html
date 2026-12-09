@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Дом: энергия</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-secondary-bg-color, #f2f2f7);
+    --card: var(--tg-theme-bg-color, #fff);
+    --text: var(--tg-theme-text-color, #111);
+    --hint: var(--tg-theme-hint-color, #8e8e93);
+    --accent: var(--tg-theme-button-color, #2481cc);
+    --accent-text: var(--tg-theme-button-text-color, #fff);
+    --ok: #34c759; --bad: #ff3b30; --warn: #ff9f0a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 12px; background: var(--bg); color: var(--text);
+         font: 15px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .card { background: var(--card); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .label { color: var(--hint); font-size: 13px; }
+  .big { font-size: 22px; font-weight: 600; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 8px; background: var(--hint); }
+  .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
+  .bar { height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--hint) 25%, transparent); overflow: hidden; margin: 10px 0 4px; }
+  .bar > div { height: 100%; width: 0; background: var(--ok); transition: width .4s; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin-top: 10px; }
+  .grid .v { font-weight: 600; }
+  button { width: 100%; border: 0; border-radius: 10px; padding: 12px; font-size: 15px; font-weight: 600;
+           background: var(--accent); color: var(--accent-text); cursor: pointer; }
+  .foot { text-align: center; color: var(--hint); font-size: 12px; margin: 4px 0 12px; }
+  .stale { color: var(--warn); }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div><span class="dot" id="gridDot"></span><span class="big" id="gridText">—</span></div>
+    <div class="label" id="gridSince"></div>
+  </div>
+
+  <div class="card">
+    <div class="row"><span class="label">Батарея Marstek Venus E</span><span class="label" id="batMode"></span></div>
+    <div class="big" id="soc">—</div>
+    <div class="bar"><div id="socBar"></div></div>
+    <div class="label" id="energy"></div>
+    <div class="grid">
+      <div><div class="label">Температура</div><div class="v" id="temp">—</div></div>
+      <div><div class="label">Солнце</div><div class="v" id="pv">—</div></div>
+      <div><div class="label">Сеть (on-grid)</div><div class="v" id="ongrid">—</div></div>
+      <div><div class="label">Резерв (off-grid)</div><div class="v" id="offgrid">—</div></div>
+    </div>
+  </div>
+
+  <div class="card" id="sockCard" hidden>
+    <div class="label">Розетка</div>
+    <div class="big" id="sockText">—</div>
+    <div class="label" id="sockPower"></div>
+  </div>
+
+  <div class="foot" id="foot"></div>
+  <button id="toChat">Управление и обновление — в чате</button>
+
+<script>
+const tg = window.Telegram?.WebApp;
+tg?.ready(); tg?.expand();
+const $ = id => document.getElementById(id);
+const p = new URLSearchParams(location.search);
+const num = k => p.has(k) ? Number(p.get(k)) : null;
+const W = v => v == null ? "—" : `${Math.round(v)} Вт`;
+const fmt = ts => new Date(ts * 1000).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const dur = s => { s = Math.max(0, s); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return d ? `${d} д ${h} ч` : h ? `${h} ч ${m} мин` : `${m} мин`; };
+
+function render() {
+  const now = Date.now() / 1000;
+  if (!p.has("ts")) {
+    $("gridText").textContent = "Нет данных";
+    $("foot").textContent = "Откройте панель кнопкой в чате бота.";
+    return;
+  }
+  const g = p.get("g"), gs = num("gs");
+  $("gridDot").className = "dot " + (g === "1" ? "ok" : g === "0" ? "bad" : "");
+  $("gridText").textContent = g === "1" ? "Свет есть" : g === "0" ? "Света нет" : "Свет: неизвестно";
+  $("gridSince").textContent = gs && g !== "u" ? `с ${fmt(gs)} · ${dur(now - gs)}` : "";
+
+  if (p.get("b") === "1") {
+    const soc = num("soc"), cap = num("cap");
+    $("soc").textContent = `${soc}%`;
+    $("socBar").style.width = `${Math.max(0, Math.min(100, soc))}%`;
+    $("socBar").style.background = soc < 20 ? "var(--bad)" : soc < 40 ? "var(--warn)" : "var(--ok)";
+    $("energy").textContent = cap ? `≈ ${(cap * soc / 100 / 1000).toFixed(2)} из ${(cap / 1000).toFixed(2)} кВт·ч` : "";
+    $("temp").textContent = p.has("t") ? `${num("t").toFixed(1)} °C` : "—";
+    $("pv").textContent = W(num("pv"));
+    $("ongrid").textContent = W(num("ong"));
+    $("offgrid").textContent = W(num("ofg"));
+    $("batMode").textContent = p.get("m") || "";
+  } else {
+    $("soc").textContent = "Батарея не отвечала";
+  }
+
+  if (p.has("sk")) {
+    $("sockCard").hidden = false;
+    const sk = p.get("sk");
+    $("sockText").textContent = sk === "1" ? "Включена" : sk === "0" ? "Выключена" : "Недоступна";
+    $("sockPower").textContent = [p.has("sp") ? W(num("sp")) : "", p.has("v") ? `сеть ${num("v")} В` : ""].filter(Boolean).join(" · ");
+  }
+
+  const ts = num("ts"), age = now - ts;
+  $("foot").textContent = `Данные на ${fmt(ts)}` + (age > 120 ? ` (${dur(age)} назад)` : "");
+  $("foot").className = "foot" + (age > 600 ? " stale" : "");
+}
+
+$("toChat").onclick = () => tg ? tg.close() : null;
+render();
+setInterval(render, 30000);
+</script>
+</body>
+</html>
