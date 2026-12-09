@@ -214,7 +214,7 @@
 const tg = window.Telegram?.WebApp;
 tg?.ready(); tg?.expand();
 const $ = id => document.getElementById(id);
-const p = new URLSearchParams(location.search);
+let p = new URLSearchParams(location.search);   // данные: сначала из ссылки кнопки, потом живые из gist
 const num = k => p.has(k) ? Number(p.get(k)) : null;
 const W = v => v == null ? "—" : `${Math.round(v)} Вт`;
 const hm = ts => new Date(ts * 1000).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
@@ -463,25 +463,58 @@ function render() {
   renderStats();
   renderBattery();
   const age = now - ts;
-  $("foot").textContent = `Данные на ${hm(ts)}` + (age > 120 ? ` · ${dur(age)} назад` : "") +
+  $("foot").textContent = (live ? "Обновляется само · " : "") + `данные на ${hm(ts)}` + (age > 120 ? ` · ${dur(age)} назад` : "") +
     (age > 600 && canSend ? " — нажмите «Обновить»" : "") +
     (!canSend ? " · управлять можно из кнопки «📊 Панель» в чате" : "");
   $("foot").className = "foot" + (age > 600 ? " stale" : "");
 }
 
-// «Обновить» — большая кнопка Telegram внизу экрана; запасной вариант — кнопка на странице.
-if (canSend) {
-  if (tg.MainButton) {
+// ---------- живые данные: плата раз в минуту пишет их в скрытый gist (lv = его id)
+const LV = p.get("lv");
+let live = false;
+async function loadLive() {
+  if (!LV || !/^[0-9a-f]+$/i.test(LV)) return false;
+  try {
+    const r = await fetch(`https://api.github.com/gists/${LV}`, { cache: "no-store" });
+    if (!r.ok) return false;
+    const txt = (await r.json()).files?.["data.txt"]?.content || "";
+    const lines = txt.split("\n").filter(Boolean).map(l => l.split("\t"));
+    const my = p.get("gr");
+    const line = lines.find(l => l[0] === my) || lines[0];
+    if (!line) return false;
+    const np = new URLSearchParams(line[1]);
+    if (Number(np.get("ts")) < Number(p.get("ts"))) return true;    // в ссылке данные свежее
+    if (line[0] !== my) for (const k of ["gr", "yt", "y0", "y1"]) { np.delete(k); if (p.has(k)) np.set(k, p.get(k)); }
+    for (const k of ["kb", "lv"]) if (p.has(k)) np.set(k, p.get(k));
+    p = np; live = true;
+    render();
+    return true;
+  } catch { return false; }
+}
+
+// «Обновить»: подтянуть живые данные; если их нет — попросить бота (приложение закроется).
+async function refresh() {
+  tg?.MainButton?.showProgress?.();
+  const ok = await loadLive();
+  tg?.MainButton?.hideProgress?.();
+  if (ok) tg?.HapticFeedback?.notificationOccurred("success");
+  else if (canSend) send({ a: "refresh" });
+}
+if (canSend || LV) {
+  if (tg?.MainButton && tg.platform !== "unknown") {
     tg.MainButton.setParams({ text: "🔄 Обновить", is_visible: true });
-    tg.MainButton.onClick(() => send({ a: "refresh" }));
+    tg.MainButton.onClick(refresh);
   } else {
     $("refreshInline").hidden = false;
   }
 }
-$("refreshInline").onclick = () => send({ a: "refresh" });
+$("refreshInline").onclick = refresh;
 
 render();
+loadLive();
+setInterval(() => { if (document.visibilityState === "visible") loadLive(); else render(); }, 60000);
 setInterval(render, 30000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadLive(); });
 </script>
 </body>
 </html>
