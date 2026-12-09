@@ -116,11 +116,11 @@
       <button id="sockOn">⏻ Включить</button>
       <button id="sockOff" class="sec">⭘ Выключить</button>
     </div>
-    <div class="hint" id="sockHint" hidden>Управлять розеткой можно из кнопки «📊 Панель» под полем ввода или кнопками в чате.</div>
   </div>
 
   <div class="foot" id="foot"></div>
-  <button id="toChat">Управление и обновление — в чате</button>
+  <button id="refresh" hidden>🔄 Обновить</button>
+  <div class="hint" id="openHint" hidden style="text-align:center">Чтобы управлять, откройте панель кнопкой «📊 Панель» под полем ввода в чате бота.</div>
 
 <script>
 const tg = window.Telegram?.WebApp;
@@ -267,12 +267,13 @@ function render() {
     const sk = p.get("sk");
     $("sockText").textContent = sk === "1" ? "Включена" : sk === "0" ? "Выключена" : "Недоступна";
     $("sockBtns").hidden = !canSend || sk === "u";
-    $("sockHint").hidden = canSend;
     $("sockOn").className = sk === "1" ? "sec" : "";
     $("sockOff").className = sk === "1" ? "" : "sec";
     $("sockPower").textContent = [p.has("sp") ? W(num("sp")) : "", p.has("v") ? `сеть ${num("v")} В` : ""].filter(Boolean).join(" · ");
   }
 
+  $("refresh").hidden = !canSend;
+  $("openHint").hidden = canSend;
   const age = now - ts;
   $("foot").textContent = `Данные на ${fmt(ts)}` + (age > 120 ? ` (${dur(age)} назад)` : "");
   $("foot").className = "foot" + (age > 600 ? " stale" : "");
@@ -286,7 +287,7 @@ $("sockOn").onclick = () => send({ a: "sock", on: 1 });
 $("sockOff").onclick = () => send({ a: "sock", on: 0 });
 $("pickToggle").onclick = () => { $("pick").hidden = !$("pick").hidden; };
 $("grpSave").onclick = () => send({ a: "grp", g: $("grpSel").value });
-$("toChat").onclick = () => tg ? tg.close() : null;
+$("refresh").onclick = () => send({ a: "refresh" });
 render();
 setInterval(render, 30000);
 </script>
