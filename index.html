@@ -14,14 +14,17 @@
     --accent: var(--tg-theme-button-color, #2481cc);
     --accent-text: var(--tg-theme-button-text-color, #fff);
     --ok: #34c759; --bad: #ff3b30; --warn: #ff9f0a;
+    --unk: color-mix(in srgb, var(--hint) 35%, transparent);
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; padding: 12px; background: var(--bg); color: var(--text);
          font: 15px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   .card { background: var(--card); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .label { color: var(--hint); font-size: 13px; }
   .big { font-size: 22px; font-weight: 600; }
+  .title { font-weight: 600; }
   .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 8px; background: var(--hint); }
   .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
   .bar { height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--hint) 25%, transparent); overflow: hidden; margin: 10px 0 4px; }
@@ -30,17 +33,59 @@
   .grid .v { font-weight: 600; }
   button { width: 100%; border: 0; border-radius: 10px; padding: 12px; font-size: 15px; font-weight: 600;
            background: var(--accent); color: var(--accent-text); cursor: pointer; }
+  button.sec { background: color-mix(in srgb, var(--hint) 22%, transparent); color: var(--text); }
   .foot { text-align: center; color: var(--hint); font-size: 12px; margin: 4px 0 12px; }
   .stale { color: var(--warn); }
   .btns { display: flex; gap: 10px; margin-top: 12px; }
-  button.sec { background: color-mix(in srgb, var(--hint) 22%, transparent); color: var(--text); }
   .hint { color: var(--hint); font-size: 13px; margin-top: 10px; }
+
+  /* горизонтальные шкалы */
+  .tl { position: relative; display: flex; height: 22px; border-radius: 6px; overflow: hidden; margin: 8px 0 4px;
+        background: var(--unk); }
+  .tl > .seg { height: 100%; }
+  .seg.y { background: var(--ok); } .seg.n { background: var(--bad); } .seg.u { background: var(--unk); }
+  .tl .blk { position: absolute; top: 0; bottom: 0; background: var(--bad); }
+  .tl .blk.p { background: repeating-linear-gradient(45deg, var(--warn) 0 4px, color-mix(in srgb, var(--warn) 45%, transparent) 4px 8px); }
+  .tl.day { background: color-mix(in srgb, var(--ok) 70%, transparent); }
+  .tl.off { opacity: .35; }
+  .tl .now { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--text); }
+  .axis { display: flex; justify-content: space-between; color: var(--hint); font-size: 11px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--hint); font-size: 12px; margin-top: 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+  .banner { border-radius: 10px; padding: 10px 12px; margin: 10px 0 4px; font-size: 14px; font-weight: 600; }
+  .banner.bad { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
+  .banner.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+  .day-h { margin-top: 12px; }
+  .next { margin-top: 10px; font-weight: 600; }
+  select { width: 100%; padding: 11px 10px; border-radius: 10px; font-size: 15px; border: 1px solid var(--unk);
+           background: var(--card); color: var(--text); }
+  .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 </style>
 </head>
 <body>
   <div class="card">
     <div><span class="dot" id="gridDot"></span><span class="big" id="gridText">—</span></div>
     <div class="label" id="gridSince"></div>
+  </div>
+
+  <div class="card" id="histCard" hidden>
+    <div class="row"><span class="title">Свет за 24 часа</span><span class="label" id="histSum"></span></div>
+    <div class="tl" id="hist"></div>
+    <div class="axis" id="histAxis"></div>
+    <div class="legend"><span><i style="background:var(--ok)"></i>был свет</span><span><i style="background:var(--bad)"></i>не было</span><span><i style="background:var(--unk)"></i>нет данных</span></div>
+  </div>
+
+  <div class="card" id="schedCard" hidden>
+    <div class="row"><span class="title">График Ясно · группа <span id="grp"></span></span><span class="label" id="schedAt"></span></div>
+    <div class="banner" id="schedBanner" hidden></div>
+    <div class="next" id="next"></div>
+    <div id="days"></div>
+    <div class="legend"><span><i style="background:var(--bad)"></i>отключение</span><span><i style="background:var(--warn)"></i>возможно</span><span><i style="background:color-mix(in srgb, var(--ok) 70%, transparent)"></i>свет по графику</span></div>
+    <div class="pick" id="pick">
+      <select id="grpSel"></select>
+      <button id="grpSave">Сохранить группу</button>
+    </div>
+    <div class="hint" id="pickHint" hidden>Сменить группу можно из кнопки «📊 Панель» под полем ввода.</div>
   </div>
 
   <div class="card">
@@ -50,7 +95,7 @@
     <div class="label" id="energy"></div>
     <div class="grid">
       <div><div class="label">Температура</div><div class="v" id="temp">—</div></div>
-      <div><div class="label">Солнце</div><div class="v" id="pv">—</div></div>
+      <div></div>
       <div><div class="label">Сеть (on-grid)</div><div class="v" id="ongrid">—</div></div>
       <div><div class="label">Резерв (off-grid)</div><div class="v" id="offgrid">—</div></div>
     </div>
@@ -78,8 +123,113 @@ const p = new URLSearchParams(location.search);
 const num = k => p.has(k) ? Number(p.get(k)) : null;
 const W = v => v == null ? "—" : `${Math.round(v)} Вт`;
 const fmt = ts => new Date(ts * 1000).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const hm = ts => new Date(ts * 1000).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+const mm = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const dur = s => { s = Math.max(0, s); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
   return d ? `${d} д ${h} ч` : h ? `${h} ч ${m} мин` : `${m} мин`; };
+// Команды боту работают только в приложении, открытом кнопкой клавиатуры «📊 Панель».
+const canSend = p.get("kb") === "1" && !!tg && tg.platform !== "unknown";
+const el = (tag, cls, style) => { const e = document.createElement(tag); if (cls) e.className = cls; if (style) e.style.cssText = style; return e; };
+
+// ---------- свет за 24 часа: h=y1440,n300,y120 (состояние и сколько минут назад началось)
+function renderHistory(ts) {
+  if (!p.has("h")) return;
+  const ev = p.get("h").split(",").map(x => ({ s: x[0], ago: Number(x.slice(1)) })).filter(e => !isNaN(e.ago));
+  if (!ev.length) return;
+  if (ev[0].ago < 1440) ev.unshift({ s: "u", ago: 1440 });
+  const box = $("hist"); box.innerHTML = "";
+  let off = 0;
+  ev.forEach((e, i) => {
+    const end = i + 1 < ev.length ? ev[i + 1].ago : 0;
+    const len = Math.max(0, e.ago - end);
+    if (!len) return;
+    const seg = el("div", "seg " + e.s, `width:${len / 1440 * 100}%`);
+    seg.title = `${hm(ts - e.ago * 60)}–${hm(ts - end * 60)}`;
+    box.appendChild(seg);
+    if (e.s === "n") off += len;
+  });
+  $("histAxis").innerHTML = [24, 18, 12, 6, 0].map(h => `<span>${h ? hm(ts - h * 3600) : "сейчас"}</span>`).join("");
+  $("histSum").textContent = off ? `без света ${dur(off * 60)}` : "без отключений";
+  $("histCard").hidden = false;
+}
+
+// ---------- графики Ясно: y0/y1 = статус~дата~0-90,240-630p
+const ST = { A: null, W: ["warn", "Ожидается график"], E: ["bad", "⚠️ Экстренные отключения — график не действует"], X: ["warn", "Статус графика неизвестен"] };
+function parseDay(v) {
+  if (!v) return null;
+  const [st, date, outs] = v.split("~");
+  const blocks = (outs || "").split(",").filter(Boolean).map(b => {
+    const pos = b.endsWith("p"); const [s, e] = b.replace("p", "").split("-").map(Number);
+    return { s, e, pos };
+  });
+  return { st, date, blocks };
+}
+const localDate = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+function renderSchedule() {
+  if (!p.has("gr")) return;
+  $("schedCard").hidden = false;
+  const gr = p.get("gr");
+  $("grp").textContent = gr;
+  $("schedAt").textContent = p.has("yt") ? `обновлено ${hm(num("yt"))}` : "";
+
+  const now = new Date(), today = localDate(now), tomorrow = localDate(new Date(now.getTime() + 86400000));
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const days = [parseDay(p.get("y0")), parseDay(p.get("y1"))].filter(Boolean)
+    .filter(d => d.date >= today);   // устаревшие дни не показываем
+  const box = $("days"); box.innerHTML = "";
+
+  // баннер — по статусу сегодняшнего дня (или первого доступного)
+  const main = days.find(d => d.date === today) || days[0];
+  const banner = main && ST[main.st];
+  $("schedBanner").hidden = !banner;
+  if (banner) { $("schedBanner").className = "banner " + banner[0]; $("schedBanner").textContent = banner[1]; }
+
+  if (!days.length) { $("next").textContent = "Ясно пока не отдаёт график для этой группы"; }
+
+  for (const d of days) {
+    const isToday = d.date === today;
+    const name = isToday ? "Сегодня" : d.date === tomorrow ? "Завтра" : d.date.split("-").reverse().join(".");
+    const head = el("div", "label day-h");
+    const applies = d.st === "A";
+    head.textContent = name + (applies ? "" : d.st === "W" ? " · ожидается график" : d.st === "E" ? " · график не действует" : "");
+    box.appendChild(head);
+    const bar = el("div", "tl day" + (applies ? "" : " off"));
+    for (const b of d.blocks) {
+      const blk = el("div", "blk" + (b.pos ? " p" : ""), `left:${b.s / 1440 * 100}%;width:${(b.e - b.s) / 1440 * 100}%`);
+      blk.title = `${mm(b.s)}–${mm(b.e)}`;
+      bar.appendChild(blk);
+    }
+    if (isToday) bar.appendChild(el("div", "now", `left:calc(${nowMin / 1440 * 100}% - 1px)`));
+    box.appendChild(bar);
+    const ax = el("div", "axis"); ax.innerHTML = [0, 6, 12, 18, 24].map(h => `<span>${String(h).padStart(2, "0")}:00</span>`).join("");
+    box.appendChild(ax);
+    const txt = el("div", "label");
+    txt.textContent = d.blocks.length ? "Отключения: " + d.blocks.map(b => `${mm(b.s)}–${mm(b.e)}${b.pos ? " (возможно)" : ""}`).join(", ")
+                                      : (applies ? "Отключений по графику нет" : "");
+    box.appendChild(txt);
+
+    if (isToday && applies) {
+      const cur = d.blocks.find(b => b.s <= nowMin && nowMin < b.e);
+      const nxt = d.blocks.find(b => b.s > nowMin);
+      // отключение до полуночи, продолжающееся завтра с 00:00
+      const nextDay = days.find(x => x.date === tomorrow);
+      const cont = cur && cur.e === 1440 && nextDay?.st === "A" && nextDay.blocks.find(b => b.s === 0);
+      $("next").textContent = cont ? `Сейчас по графику отключение до ${mm(cont.e)} завтра`
+                            : cur ? `Сейчас по графику отключение до ${mm(cur.e)}`
+                            : nxt ? `Следующее отключение в ${mm(nxt.s)} (через ${dur((nxt.s - nowMin) * 60)})`
+                            : "Сегодня отключений по графику больше нет";
+    }
+  }
+
+  // выбор группы
+  const gl = p.get("gl") || "";
+  const groups = /^\d+$/.test(gl) ? Array.from({ length: Number(gl) }, (_, i) => `${i + 1}.1`) : gl.split(",").filter(Boolean);
+  if (!groups.includes(gr)) groups.unshift(gr);
+  if (!$("grpSel").options.length) $("grpSel").innerHTML = groups.map(g => `<option value="${g}"${g === gr ? " selected" : ""}>Группа ${g}</option>`).join("");
+  $("pick").hidden = !canSend;
+  $("pickHint").hidden = canSend;
+}
 
 function render() {
   const now = Date.now() / 1000;
@@ -88,10 +238,14 @@ function render() {
     $("foot").textContent = "Откройте панель кнопкой в чате бота.";
     return;
   }
+  const ts = num("ts");
   const g = p.get("g"), gs = num("gs");
   $("gridDot").className = "dot " + (g === "1" ? "ok" : g === "0" ? "bad" : "");
   $("gridText").textContent = g === "1" ? "Свет есть" : g === "0" ? "Света нет" : "Свет: неизвестно";
   $("gridSince").textContent = gs && g !== "u" ? `с ${fmt(gs)} · ${dur(now - gs)}` : "";
+
+  renderHistory(ts);
+  renderSchedule();
 
   if (p.get("b") === "1") {
     const soc = num("soc"), cap = num("cap");
@@ -100,7 +254,6 @@ function render() {
     $("socBar").style.background = soc < 20 ? "var(--bad)" : soc < 40 ? "var(--warn)" : "var(--ok)";
     $("energy").textContent = cap ? `≈ ${(cap * soc / 100 / 1000).toFixed(2)} из ${(cap / 1000).toFixed(2)} кВт·ч` : "";
     $("temp").textContent = p.has("t") ? `${num("t").toFixed(1)} °C` : "—";
-    $("pv").textContent = W(num("pv"));
     $("ongrid").textContent = W(num("ong"));
     $("offgrid").textContent = W(num("ofg"));
     $("batMode").textContent = p.get("m") || "";
@@ -112,7 +265,6 @@ function render() {
     $("sockCard").hidden = false;
     const sk = p.get("sk");
     $("sockText").textContent = sk === "1" ? "Включена" : sk === "0" ? "Выключена" : "Недоступна";
-    const canSend = p.get("kb") === "1" && tg && tg.initData !== undefined && tg.platform !== "unknown";
     $("sockBtns").hidden = !canSend || sk === "u";
     $("sockHint").hidden = canSend;
     $("sockOn").className = sk === "1" ? "sec" : "";
@@ -120,17 +272,18 @@ function render() {
     $("sockPower").textContent = [p.has("sp") ? W(num("sp")) : "", p.has("v") ? `сеть ${num("v")} В` : ""].filter(Boolean).join(" · ");
   }
 
-  const ts = num("ts"), age = now - ts;
+  const age = now - ts;
   $("foot").textContent = `Данные на ${fmt(ts)}` + (age > 120 ? ` (${dur(age)} назад)` : "");
   $("foot").className = "foot" + (age > 600 ? " stale" : "");
 }
 
-function sockCmd(on) {
+function send(obj) {
   tg?.HapticFeedback?.impactOccurred("medium");
-  tg.sendData(JSON.stringify({ a: "sock", on: on ? 1 : 0 }));  // приложение закроется, бот выполнит команду
+  tg.sendData(JSON.stringify(obj));   // приложение закроется, бот выполнит команду
 }
-$("sockOn").onclick = () => sockCmd(true);
-$("sockOff").onclick = () => sockCmd(false);
+$("sockOn").onclick = () => send({ a: "sock", on: 1 });
+$("sockOff").onclick = () => send({ a: "sock", on: 0 });
+$("grpSave").onclick = () => send({ a: "grp", g: $("grpSel").value });
 $("toChat").onclick = () => tg ? tg.close() : null;
 render();
 setInterval(render, 30000);
