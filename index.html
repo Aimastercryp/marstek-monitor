@@ -99,6 +99,28 @@
   .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; margin-top: 12px; }
   .kv .v { font-size: 18px; font-weight: 700; }
 
+  .runtime { margin-top: 10px; font-size: 15px; }
+  .runtime b { font-size: 17px; }
+  .energy { display: flex; gap: 8px; margin-top: 12px; }
+  .energy > div { flex: 1; padding: 10px 12px; border-radius: 12px; background: var(--bg); }
+  .energy .v { font-size: 18px; font-weight: 700; }
+
+  /* статистика */
+  .seg2 { display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: var(--bg); }
+  .seg2 button { min-height: 32px; padding: 0 12px; border-radius: 8px; background: none; color: var(--hint); font-size: 14px; font-weight: 600; }
+  .seg2 button.cur { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+  .sgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .sgrid > div { padding: 10px; border-radius: 12px; background: var(--bg); }
+  .sgrid .v { font-size: 17px; font-weight: 700; }
+  .sgrid .sub { font-size: 13px; }
+  .bars { display: flex; align-items: flex-end; gap: 2px; height: 90px; margin-top: 14px; }
+  .bars .b { flex: 1; height: 100%; display: flex; align-items: flex-end; cursor: pointer; border-radius: 3px; }
+  .bars .b > i { display: block; width: 100%; min-height: 3px; border-radius: 3px; background: color-mix(in srgb, var(--ok) 45%, transparent); }
+  .bars .b.has > i { background: var(--bad); }
+  .bars .b.sel > i { outline: 2px solid var(--text); outline-offset: 1px; }
+  .bars .b.today > i { opacity: .7; }
+  .dayinfo { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg); font-size: 15px; }
+
   .foot { text-align: center; color: var(--hint); font-size: 14px; margin: 6px 8px 12px; }
   .foot.stale { color: var(--warn); font-weight: 600; }
   #refreshInline { margin-top: 4px; }
@@ -114,6 +136,7 @@
       <div class="meter"><div id="socBar"></div></div>
       <span class="kwh num" id="kwh"></span>
     </div>
+    <div class="runtime" id="runtime" hidden></div>
   </div>
 
   <!-- 2. Розетка -->
@@ -121,6 +144,10 @@
     <div class="row">
       <span class="h">🔌 Розетка</span>
       <span class="sock-state"><b id="sockText">—</b><br><span class="num" id="sockPower"></span></span>
+    </div>
+    <div class="energy" id="energy" hidden>
+      <div><div class="sub">Сегодня</div><div class="v num" id="eDay">—</div></div>
+      <div><div class="sub">За месяц</div><div class="v num" id="eMonth">—</div></div>
     </div>
     <button class="btn" id="sockBtn" hidden>—</button>
     <div class="auto" id="autoRow" hidden>
@@ -152,7 +179,23 @@
     <div class="legend"><span><i style="background:var(--ok)"></i>был</span><span><i style="background:var(--bad)"></i>не было</span><span><i style="background:var(--unk)"></i>нет данных</span></div>
   </div>
 
-  <!-- 5. Батарея подробно -->
+  <!-- 5. Статистика отключений -->
+  <div class="card" id="statCard" hidden>
+    <div class="row">
+      <span class="h">📊 Отключения</span>
+      <div class="seg2" id="statTabs"><button data-n="7" class="cur">7 дней</button><button data-n="30">30 дней</button></div>
+    </div>
+    <div class="sgrid">
+      <div><div class="sub">Без света</div><div class="v num" id="stOff">—</div></div>
+      <div><div class="sub">Отключений</div><div class="v num" id="stCnt">—</div></div>
+      <div><div class="sub">Самое долгое</div><div class="v num" id="stMax">—</div></div>
+    </div>
+    <div class="bars" id="bars"></div>
+    <div class="axis"><span id="barsFrom"></span><span>сегодня</span></div>
+    <div class="dayinfo" id="dayInfo">Нажмите на столбик, чтобы увидеть день</div>
+  </div>
+
+  <!-- 6. Батарея подробно -->
   <div class="card" id="batCard" hidden>
     <div class="row"><span class="h">🔋 Батарея Venus E</span><span class="sub" id="batMode"></span></div>
     <div class="kv">
@@ -202,6 +245,16 @@ function renderHero(now) {
     $("socBar").style.width = `${Math.max(0, Math.min(100, soc))}%`;
     $("socBar").style.background = soc < 20 ? "var(--bad)" : soc < 40 ? "var(--warn)" : "var(--ok)";
     $("kwh").textContent = cap ? `${(cap * soc / 100 / 1000).toFixed(1)} кВт·ч` : "";
+    // Автономность: запас энергии / текущая нагрузка на резервном выходе
+    const load = num("ofg");
+    const rt = $("runtime");
+    rt.hidden = !(cap && load != null && (g === "0" || load > 5));
+    if (!rt.hidden) {
+      if (load > 5) {
+        const hrs = cap * soc / 100 / load;
+        rt.innerHTML = `⏱ Хватит примерно на <b>${hrs > 99 ? "99+ ч" : dur(hrs * 3600)}</b> · нагрузка ${W(load)}`;
+      } else rt.innerHTML = "⏱ Нагрузки на батарею нет — заряд не расходуется";
+    }
   }
 }
 
@@ -213,6 +266,10 @@ function renderSocket() {
   const noPower = sk === "u" && p.get("g") === "0";   // света нет — розетка обесточена
   $("sockText").textContent = sk === "1" ? "Включена" : sk === "0" ? "Выключена" : noPower ? "Без питания" : "Недоступна";
   $("sockPower").textContent = sk === "1" && p.has("sp") ? W(num("sp")) : "";
+  const kwh = v => v == null ? "—" : v < 10 ? `${v.toFixed(2)} кВт·ч` : `${v.toFixed(1)} кВт·ч`;
+  $("energy").hidden = !(p.has("ed") || p.has("em"));
+  $("eDay").textContent = kwh(num("ed"));
+  $("eMonth").textContent = kwh(num("em"));
   const btn = $("sockBtn");
   btn.hidden = !canSend;
   btn.disabled = sk === "u";
@@ -342,7 +399,44 @@ function renderHistory(ts) {
   $("histCard").hidden = false;
 }
 
-// ---------- 5. батарея подробно
+// ---------- 5. статистика: st = 30 значений от старого к сегодняшнему «мин.отключений.самое_долгое», пусто — 0
+let statN = 7, statSel = null;
+function renderStats() {
+  if (!p.has("st")) return;
+  const days = p.get("st").split(",").map((x, i) => {
+    const [m, c, mx] = x ? x.split(".").map(Number) : [0, 0, 0];
+    return { m, c, mx, ago: 29 - i };
+  });
+  $("statCard").hidden = false;
+  const sl = days.slice(-statN);
+  const sum = sl.reduce((a, d) => a + d.m, 0), cnt = sl.reduce((a, d) => a + d.c, 0), mx = Math.max(0, ...sl.map(d => d.mx));
+  $("stOff").textContent = sum ? dur(sum * 60) : "0";
+  $("stCnt").textContent = cnt;
+  $("stMax").textContent = mx ? dur(mx * 60) : "—";
+  const top = Math.max(60, ...sl.map(d => d.m));
+  const box = $("bars"); box.innerHTML = "";
+  const dayName = ago => ago === 0 ? "Сегодня" : ago === 1 ? "Вчера" : dm(Date.now() / 1000 - ago * 86400);
+  for (const d of sl) {
+    const b = el("div", "b" + (d.m ? " has" : "") + (d.ago === 0 ? " today" : "") + (statSel === d.ago ? " sel" : ""));
+    const i = el("i", "", `height:${Math.max(3, d.m / top * 100)}%`);
+    b.appendChild(i);
+    b.onclick = () => { statSel = d.ago; tg?.HapticFeedback?.selectionChanged(); renderStats(); };
+    box.appendChild(b);
+  }
+  $("barsFrom").textContent = dayName(statN - 1);
+  const sd = sl.find(d => d.ago === statSel);
+  $("dayInfo").textContent = !sd ? "Нажмите на столбик, чтобы увидеть день"
+    : !sd.m ? `${dayName(sd.ago)}: свет был весь день`
+    : `${dayName(sd.ago)}: без света ${dur(sd.m * 60)} · отключений ${sd.c} · самое долгое ${dur(sd.mx * 60)}`;
+}
+document.querySelectorAll("#statTabs button").forEach(b => b.onclick = () => {
+  statN = Number(b.dataset.n); statSel = null;
+  document.querySelectorAll("#statTabs button").forEach(x => x.classList.toggle("cur", x === b));
+  tg?.HapticFeedback?.selectionChanged();
+  renderStats();
+});
+
+// ---------- 6. батарея подробно
 function renderBattery() {
   if (p.get("b") !== "1") return;
   $("batCard").hidden = false;
@@ -361,6 +455,7 @@ function render() {
   renderSocket();
   renderSchedule();
   renderHistory(ts);
+  renderStats();
   renderBattery();
   const age = now - ts;
   $("foot").textContent = `Данные на ${hm(ts)}` + (age > 120 ? ` · ${dur(age)} назад` : "") +
