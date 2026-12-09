@@ -10,132 +10,161 @@
     --bg: var(--tg-theme-secondary-bg-color, #f2f2f7);
     --card: var(--tg-theme-bg-color, #fff);
     --text: var(--tg-theme-text-color, #111);
-    --hint: var(--tg-theme-hint-color, #8e8e93);
+    --hint: var(--tg-theme-hint-color, #6e6e73);
     --accent: var(--tg-theme-button-color, #2481cc);
     --accent-text: var(--tg-theme-button-text-color, #fff);
-    --ok: #34c759; --bad: #ff3b30; --warn: #ff9f0a;
+    --ok: #30b350; --bad: #e5483b; --warn: #f08c00;
+    --line: color-mix(in srgb, var(--hint) 22%, transparent);
     --unk: color-mix(in srgb, var(--hint) 35%, transparent);
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
-  body { margin: 0; padding: 12px; background: var(--bg); color: var(--text);
-         font: 15px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  .card { background: var(--card); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+  body { margin: 0; padding: 12px 12px 24px; background: var(--bg); color: var(--text);
+         font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .card { background: var(--card); border-radius: 18px; padding: 16px; margin-bottom: 12px; }
+  .h { font-size: 17px; font-weight: 700; }
+  .sub { color: var(--hint); font-size: 14px; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .label { color: var(--hint); font-size: 13px; }
-  .big { font-size: 22px; font-weight: 600; }
-  .title { font-weight: 600; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 8px; background: var(--hint); }
-  .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
-  .bar { height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--hint) 25%, transparent); overflow: hidden; margin: 10px 0 4px; }
-  .bar > div { height: 100%; width: 0; background: var(--ok); transition: width .4s; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin-top: 10px; }
-  .grid .v { font-weight: 600; }
-  button { width: 100%; border: 0; border-radius: 10px; padding: 12px; font-size: 15px; font-weight: 600;
-           background: var(--accent); color: var(--accent-text); cursor: pointer; }
-  button.sec { background: color-mix(in srgb, var(--hint) 22%, transparent); color: var(--text); }
-  .foot { text-align: center; color: var(--hint); font-size: 12px; margin: 4px 0 12px; }
-  .stale { color: var(--warn); }
-  .btns { display: flex; gap: 10px; margin-top: 12px; }
-  .hint { color: var(--hint); font-size: 13px; margin-top: 10px; }
+  .num { font-variant-numeric: tabular-nums; }
 
-  /* горизонтальные шкалы */
-  .tl { position: relative; display: flex; height: 22px; border-radius: 6px; overflow: hidden; margin: 8px 0 4px;
-        background: var(--unk); }
-  .tl > .seg { height: 100%; }
-  .seg.y { background: var(--ok); } .seg.n { background: var(--bad); } .seg.u { background: var(--unk); }
-  .tl .blk { position: absolute; top: 0; bottom: 0; background: var(--bad); }
-  .tl .blk.p { background: repeating-linear-gradient(45deg, var(--warn) 0 4px, color-mix(in srgb, var(--warn) 45%, transparent) 4px 8px); }
-  .tl.day { background: color-mix(in srgb, var(--ok) 70%, transparent); }
-  .tl.off { opacity: .35; }
-  .tl .now { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--text); }
-  .axis { display: flex; justify-content: space-between; color: var(--hint); font-size: 11px; }
-  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--hint); font-size: 12px; margin-top: 8px; }
-  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
-  .banner { border-radius: 8px; padding: 6px 10px; margin-top: 8px; font-size: 13px; font-weight: 600; }
-  .banner.bad { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
-  .banner.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
-  .next { margin-top: 6px; font-size: 14px; }
-  .drow { display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: 8px; margin-top: 6px; }
-  .drow .tl { height: 12px; margin: 0; border-radius: 4px; }
-  .drow .tl .now { top: -3px; bottom: -3px; }
-  .drow .label { font-size: 12px; }
-  .daxis { margin-left: 66px; margin-top: 2px; }
-  .link { color: var(--accent); font-size: 13px; cursor: pointer; }
-  .autorow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px;
-             padding-top: 12px; border-top: 1px solid var(--unk); }
-  .sw { position: relative; width: 50px; height: 30px; border-radius: 15px; background: var(--unk); flex: none;
-        border: 0; padding: 0; cursor: pointer; transition: background .2s; }
-  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
+  /* главный статус */
+  .hero { padding: 18px 16px; }
+  .hero.on  { background: color-mix(in srgb, var(--ok) 14%, var(--card)); }
+  .hero.off { background: color-mix(in srgb, var(--bad) 14%, var(--card)); }
+  .state { display: flex; align-items: center; gap: 10px; font-size: 28px; font-weight: 800; line-height: 1.15; }
+  .state .ic { font-size: 30px; }
+  .hero .sub { margin-top: 4px; font-size: 15px; }
+  .bat { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .bat .pct { font-size: 24px; font-weight: 800; min-width: 64px; }
+  .bat .meter { flex: 1; height: 12px; border-radius: 6px; background: var(--unk); overflow: hidden; }
+  .bat .meter > div { height: 100%; width: 0; border-radius: 6px; background: var(--ok); transition: width .4s; }
+  .bat .kwh { font-size: 14px; color: var(--hint); white-space: nowrap; }
+
+  /* кнопки */
+  button { font: inherit; border: 0; cursor: pointer; }
+  .btn { width: 100%; min-height: 52px; border-radius: 14px; font-size: 17px; font-weight: 700;
+         background: var(--accent); color: var(--accent-text); transition: transform .08s, opacity .2s; }
+  .btn:active { transform: scale(.98); }
+  .btn.ghost { background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad); }
+  .btn:disabled { opacity: .45; cursor: default; transform: none; }
+
+  /* розетка */
+  .sock-state { font-size: 15px; color: var(--hint); text-align: right; }
+  .sock-state b { color: var(--text); font-size: 17px; }
+  #sockBtn { margin-top: 14px; }
+  .auto { display: flex; align-items: center; gap: 12px; margin: 12px -16px -16px; padding: 14px 16px;
+          border-top: 1px solid var(--line); cursor: pointer; border-radius: 0 0 18px 18px; }
+  .auto:active { background: var(--line); }
+  .auto .txt { flex: 1; }
+  .auto .t { font-weight: 700; }
+  .sw { position: relative; width: 52px; height: 32px; border-radius: 16px; background: var(--unk); flex: none; transition: background .2s; }
+  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%;
                background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .2s; }
   .sw.on { background: var(--ok); } .sw.on::after { left: 23px; }
-  .sw:disabled { opacity: .5; cursor: default; }
-  select { width: 100%; padding: 11px 10px; border-radius: 10px; font-size: 15px; border: 1px solid var(--unk);
-           background: var(--card); color: var(--text); }
-  .pick { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 10px; }
-  .pick button { width: auto; padding: 10px 16px; }
+  .auto.locked { cursor: default; } .auto.locked:active { background: none; } .auto.locked .sw { opacity: .5; }
+
+  /* график Ясно */
+  .tap { cursor: pointer; }
+  .chev { color: var(--accent); font-size: 15px; font-weight: 600; white-space: nowrap; }
+  .next { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 12px; border-radius: 12px;
+          background: var(--bg); font-size: 16px; font-weight: 600; }
+  .next.now { background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad); }
+  .next .when { display: block; font-size: 14px; font-weight: 400; color: var(--hint); }
+  .banner { margin-top: 12px; padding: 10px 12px; border-radius: 12px; font-size: 15px; font-weight: 700; }
+  .banner.bad { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
+  .banner.warn { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
+  .drow { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 10px; margin-top: 12px; }
+  .drow .sub { font-size: 14px; }
+  .tl { position: relative; display: flex; height: 18px; border-radius: 6px; overflow: hidden; background: var(--unk); }
+  .tl.day { background: color-mix(in srgb, var(--ok) 55%, transparent); }
+  .tl.off { opacity: .35; }
+  .tl .blk { position: absolute; top: 0; bottom: 0; background: var(--bad); }
+  .tl .blk.p { background: repeating-linear-gradient(45deg, var(--warn) 0 4px, color-mix(in srgb, var(--warn) 45%, transparent) 4px 8px); }
+  .tl .nowm { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--text); border-radius: 2px; }
+  .axis { display: flex; justify-content: space-between; color: var(--hint); font-size: 13px; margin-top: 4px; }
+  .daxis { margin-left: 80px; }
+  .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+  .chip { min-height: 46px; border-radius: 12px; background: var(--bg); color: var(--text); font-size: 16px; font-weight: 600; }
+  .chip.cur { background: var(--accent); color: var(--accent-text); }
+  .chip:active { transform: scale(.96); }
+
+  /* история */
+  .hist .tl { height: 24px; margin-top: 12px; }
+  .seg { height: 100%; }
+  .seg.y { background: var(--ok); } .seg.n { background: var(--bad); } .seg.u { background: var(--unk); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--hint); font-size: 13px; margin-top: 10px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+  /* батарея подробно */
+  .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; margin-top: 12px; }
+  .kv .v { font-size: 18px; font-weight: 700; }
+
+  .foot { text-align: center; color: var(--hint); font-size: 14px; margin: 6px 8px 12px; }
+  .foot.stale { color: var(--warn); font-weight: 600; }
+  #refreshInline { margin-top: 4px; }
 </style>
 </head>
 <body>
-  <div class="card">
-    <div><span class="dot" id="gridDot"></span><span class="big" id="gridText">—</span></div>
-    <div class="label" id="gridSince"></div>
+  <!-- 1. Главное: свет и заряд -->
+  <div class="card hero" id="hero">
+    <div class="state"><span class="ic" id="stIcon">❔</span><span id="stText">Нет данных</span></div>
+    <div class="sub" id="stSince">Откройте панель кнопкой «📊 Панель» в чате бота</div>
+    <div class="bat" id="batRow" hidden>
+      <span class="pct num" id="soc">—</span>
+      <div class="meter"><div id="socBar"></div></div>
+      <span class="kwh num" id="kwh"></span>
+    </div>
   </div>
 
-  <div class="card" id="histCard" hidden>
-    <div class="row"><span class="title">Свет за 24 часа</span><span class="label" id="histSum"></span></div>
-    <div class="tl" id="hist"></div>
-    <div class="axis" id="histAxis"></div>
-    <div class="legend"><span><i style="background:var(--ok)"></i>был свет</span><span><i style="background:var(--bad)"></i>не было</span><span><i style="background:var(--unk)"></i>нет данных</span></div>
-  </div>
-
-  <div class="card" id="schedCard" hidden>
+  <!-- 2. Розетка -->
+  <div class="card" id="sockCard" hidden>
     <div class="row">
-      <span class="title">График Ясно · <span id="grp"></span></span>
-      <a class="link" id="pickToggle" hidden>сменить</a>
+      <span class="h">🔌 Розетка</span>
+      <span class="sock-state"><b id="sockText">—</b><br><span class="num" id="sockPower"></span></span>
+    </div>
+    <button class="btn" id="sockBtn" hidden>—</button>
+    <div class="auto" id="autoRow" hidden>
+      <div class="txt">
+        <div class="t">Авто</div>
+        <div class="sub" id="autoText"></div>
+      </div>
+      <div class="sw" id="autoSw"></div>
+    </div>
+  </div>
+
+  <!-- 3. График Ясно -->
+  <div class="card" id="schedCard" hidden>
+    <div class="row" id="schedHead">
+      <span class="h">📅 График · группа <span id="grp"></span></span>
+      <span class="chev" id="grpToggle" hidden>Сменить ›</span>
     </div>
     <div class="banner" id="schedBanner" hidden></div>
-    <div class="next" id="next"></div>
+    <div class="next" id="next" hidden></div>
     <div id="days"></div>
-    <div class="pick" id="pick" hidden>
-      <select id="grpSel"></select>
-      <button id="grpSave">Сохранить</button>
-    </div>
+    <div class="chips" id="chips" hidden></div>
   </div>
 
-  <div class="card">
-    <div class="row"><span class="label">Батарея Marstek Venus E</span><span class="label" id="batMode"></span></div>
-    <div class="big" id="soc">—</div>
-    <div class="bar"><div id="socBar"></div></div>
-    <div class="label" id="energy"></div>
-    <div class="grid">
-      <div><div class="label">Температура</div><div class="v" id="temp">—</div></div>
-      <div></div>
-      <div><div class="label">Сеть (on-grid)</div><div class="v" id="ongrid">—</div></div>
-      <div><div class="label">Резерв (off-grid)</div><div class="v" id="offgrid">—</div></div>
-    </div>
+  <!-- 4. Свет за сутки -->
+  <div class="card hist" id="histCard" hidden>
+    <div class="row"><span class="h">Свет за 24 часа</span><span class="sub" id="histSum"></span></div>
+    <div class="tl" id="hist"></div>
+    <div class="axis" id="histAxis"></div>
+    <div class="legend"><span><i style="background:var(--ok)"></i>был</span><span><i style="background:var(--bad)"></i>не было</span><span><i style="background:var(--unk)"></i>нет данных</span></div>
   </div>
 
-  <div class="card" id="sockCard" hidden>
-    <div class="label">Розетка</div>
-    <div class="big" id="sockText">—</div>
-    <div class="label" id="sockPower"></div>
-    <div class="btns" id="sockBtns" hidden>
-      <button id="sockOn">⏻ Включить</button>
-      <button id="sockOff" class="sec">⭘ Выключить</button>
-    </div>
-    <div class="autorow" id="autoRow" hidden>
-      <div>
-        <div class="title">Авто</div>
-        <div class="label" id="autoText"></div>
-      </div>
-      <button class="sw" id="autoSw" aria-label="Режим Авто"></button>
+  <!-- 5. Батарея подробно -->
+  <div class="card" id="batCard" hidden>
+    <div class="row"><span class="h">🔋 Батарея Venus E</span><span class="sub" id="batMode"></span></div>
+    <div class="kv">
+      <div><div class="sub">Температура</div><div class="v num" id="temp">—</div></div>
+      <div><div class="sub">Напряжение сети</div><div class="v num" id="volt">—</div></div>
+      <div><div class="sub">В сеть (on-grid)</div><div class="v num" id="ongrid">—</div></div>
+      <div><div class="sub">Резерв (off-grid)</div><div class="v num" id="offgrid">—</div></div>
     </div>
   </div>
 
   <div class="foot" id="foot"></div>
-  <button id="refresh" hidden>🔄 Обновить</button>
-  <div class="hint" id="openHint" hidden style="text-align:center">Чтобы управлять, откройте панель кнопкой «📊 Панель» под полем ввода в чате бота.</div>
+  <button class="btn" id="refreshInline" hidden>🔄 Обновить</button>
 
 <script>
 const tg = window.Telegram?.WebApp;
@@ -144,16 +173,154 @@ const $ = id => document.getElementById(id);
 const p = new URLSearchParams(location.search);
 const num = k => p.has(k) ? Number(p.get(k)) : null;
 const W = v => v == null ? "—" : `${Math.round(v)} Вт`;
-const fmt = ts => new Date(ts * 1000).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const hm = ts => new Date(ts * 1000).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+const dm = ts => new Date(ts * 1000).toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" });
 const mm = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const dur = s => { s = Math.max(0, s); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
   return d ? `${d} д ${h} ч` : h ? `${h} ч ${m} мин` : `${m} мин`; };
+const el = (tag, cls, style) => { const e = document.createElement(tag); if (cls) e.className = cls; if (style) e.style.cssText = style; return e; };
+const localDate = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 // Команды боту работают только в приложении, открытом кнопкой клавиатуры «📊 Панель».
 const canSend = p.get("kb") === "1" && !!tg && tg.platform !== "unknown";
-const el = (tag, cls, style) => { const e = document.createElement(tag); if (cls) e.className = cls; if (style) e.style.cssText = style; return e; };
 
-// ---------- свет за 24 часа: h=y1440,n300,y120 (состояние и сколько минут назад началось)
+function send(obj) {
+  tg?.HapticFeedback?.impactOccurred("medium");
+  tg.sendData(JSON.stringify(obj));   // приложение закроется, бот выполнит команду и пришлёт свежие данные
+}
+
+// ---------- 1. главное
+function renderHero(now) {
+  const g = p.get("g"), gs = num("gs");
+  $("hero").className = "card hero " + (g === "1" ? "on" : g === "0" ? "off" : "");
+  $("stIcon").textContent = g === "1" ? "💡" : g === "0" ? "🔌" : "❔";
+  $("stText").textContent = g === "1" ? "Свет есть" : g === "0" ? "Света нет" : "Свет: неизвестно";
+  $("stSince").textContent = gs && g !== "u" ? `уже ${dur(now - gs)} · с ${hm(gs)}${dm(gs) !== dm(now) ? " " + dm(gs) : ""}` : "";
+  if (p.get("b") === "1") {
+    const soc = num("soc"), cap = num("cap");
+    $("batRow").hidden = false;
+    $("soc").textContent = `${soc}%`;
+    $("socBar").style.width = `${Math.max(0, Math.min(100, soc))}%`;
+    $("socBar").style.background = soc < 20 ? "var(--bad)" : soc < 40 ? "var(--warn)" : "var(--ok)";
+    $("kwh").textContent = cap ? `${(cap * soc / 100 / 1000).toFixed(1)} кВт·ч` : "";
+  }
+}
+
+// ---------- 2. розетка
+function renderSocket() {
+  if (!p.has("sk")) return;
+  $("sockCard").hidden = false;
+  const sk = p.get("sk"), au = p.get("au") === "1";
+  const noPower = sk === "u" && p.get("g") === "0";   // света нет — розетка обесточена
+  $("sockText").textContent = sk === "1" ? "Включена" : sk === "0" ? "Выключена" : noPower ? "Без питания" : "Недоступна";
+  $("sockPower").textContent = sk === "1" && p.has("sp") ? W(num("sp")) : "";
+  const btn = $("sockBtn");
+  btn.hidden = !canSend;
+  btn.disabled = sk === "u";
+  btn.textContent = sk === "u" ? (noPower ? "Нет питания — ждём свет" : "Розетка не отвечает") : sk === "1" ? "⭘  Выключить" : "⏻  Включить";
+  btn.className = "btn" + (sk === "1" ? " ghost" : "");
+  if (p.has("au")) {
+    $("autoRow").hidden = false;
+    $("autoRow").classList.toggle("locked", !canSend);
+    $("autoSw").className = "sw" + (au ? " on" : "");
+    $("autoText").textContent = au ? "Включится сама через минуту после возвращения света"
+                                   : "После отключения света включается только вручную";
+  }
+}
+$("sockBtn").onclick = () => send({ a: "sock", on: p.get("sk") === "1" ? 0 : 1 });
+$("autoRow").onclick = () => { if (canSend) send({ a: "auto", on: p.get("au") === "1" ? 0 : 1 }); };
+
+// ---------- 3. график Ясно: y0/y1 = статус~дата~0-90,240-630p
+const ST = { W: ["warn", "Ожидается график"], E: ["bad", "⚠️ Экстренные отключения — график не действует"], X: ["warn", "Статус графика неизвестен"] };
+function parseDay(v) {
+  if (!v) return null;
+  const [st, date, outs] = v.split("~");
+  const blocks = (outs || "").split(",").filter(Boolean).map(b => {
+    const pos = b.endsWith("p"); const [s, e] = b.replace("p", "").split("-").map(Number);
+    return { s, e, pos };
+  });
+  return { st, date, blocks };
+}
+
+function renderSchedule() {
+  if (!p.has("gr")) return;
+  $("schedCard").hidden = false;
+  const gr = p.get("gr");
+  $("grp").textContent = gr;
+
+  const now = new Date(), today = localDate(now), tomorrow = localDate(new Date(now.getTime() + 86400000));
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const days = [parseDay(p.get("y0")), parseDay(p.get("y1"))].filter(Boolean).filter(d => d.date >= today);
+  const box = $("days"); box.innerHTML = "";
+
+  const main = days.find(d => d.date === today) || days[0];
+  const banner = main && ST[main.st];
+  $("schedBanner").hidden = !banner;
+  if (banner) { $("schedBanner").className = "banner " + banner[0]; $("schedBanner").textContent = banner[1]; }
+
+  let next = days.length ? null : ["", "Ясно пока не отдаёт график для этой группы", ""];
+  for (const d of days) {
+    const isToday = d.date === today, applies = d.st === "A";
+    const row = el("div", "drow");
+    const name = el("div", "sub");
+    name.textContent = isToday ? "Сегодня" : d.date === tomorrow ? "Завтра" : d.date.slice(8) + "." + d.date.slice(5, 7);
+    const bar = el("div", "tl day" + (applies ? "" : " off"));
+    for (const b of d.blocks) {
+      const blk = el("div", "blk" + (b.pos ? " p" : ""), `left:${b.s / 1440 * 100}%;width:${(b.e - b.s) / 1440 * 100}%`);
+      blk.title = `${mm(b.s)}–${mm(b.e)}`;
+      bar.appendChild(blk);
+    }
+    if (isToday) bar.appendChild(el("div", "nowm", `left:${nowMin / 1440 * 100}%`));
+    row.append(name, bar);
+    box.appendChild(row);
+
+    if (isToday && applies) {
+      const cur = d.blocks.find(b => b.s <= nowMin && nowMin < b.e);
+      const nx = d.blocks.find(b => b.s > nowMin);
+      const nextDay = days.find(x => x.date === tomorrow);
+      const cont = cur && cur.e === 1440 && nextDay?.st === "A" && nextDay.blocks.find(b => b.s === 0);
+      if (cur) next = ["now", `Сейчас отключение по графику`, `до ${mm(cont ? cont.e : cur.e)}${cont ? " завтра" : ""}`];
+      else if (nx) next = ["", `Следующее отключение ${mm(nx.s)}–${mm(nx.e)}`, `через ${dur((nx.s - nowMin) * 60)}`];
+      else {
+        const t = nextDay?.st === "A" && nextDay.blocks[0];
+        next = ["", "Сегодня больше отключений нет", t ? `завтра с ${mm(t.s)}` : ""];
+      }
+    }
+  }
+  if (days.length) {
+    const ax = el("div", "axis daxis");
+    ax.innerHTML = ["00", "06", "12", "18", "24"].map(h => `<span>${h}</span>`).join("");
+    box.appendChild(ax);
+  }
+  $("next").hidden = !next;
+  if (next) {
+    $("next").className = "next " + next[0];
+    $("next").innerHTML = `<span>${next[0] === "now" ? "⛔" : "🕒"}</span><span>${next[1]}<span class="when">${next[2]}</span></span>`;
+  }
+
+  // выбор группы — сетка крупных кнопок, нажатие сразу сохраняет
+  $("grpToggle").hidden = !canSend;
+  $("schedHead").classList.toggle("tap", canSend);
+  if (canSend && !$("chips").children.length) {
+    const gl = p.get("gl") || "";
+    const groups = /^\d+$/.test(gl) ? Array.from({ length: Number(gl) }, (_, i) => `${i + 1}.1`) : gl.split(",").filter(Boolean);
+    if (!groups.includes(gr)) groups.unshift(gr);
+    for (const g of groups) {
+      const c = el("button", "chip" + (g === gr ? " cur" : ""));
+      c.textContent = g;
+      c.onclick = () => { if (g !== gr) send({ a: "grp", g }); };
+      $("chips").appendChild(c);
+    }
+  }
+}
+$("schedHead").onclick = () => {
+  if (!canSend) return;
+  const open = $("chips").hidden;
+  $("chips").hidden = !open;
+  $("grpToggle").textContent = open ? "Свернуть ˅" : "Сменить ›";
+  tg?.HapticFeedback?.selectionChanged();
+};
+
+// ---------- 4. свет за 24 часа: h=y1440,n300,y120
 function renderHistory(ts) {
   if (!p.has("h")) return;
   const ev = p.get("h").split(",").map(x => ({ s: x[0], ago: Number(x.slice(1)) })).filter(e => !isNaN(e.ago));
@@ -175,144 +342,44 @@ function renderHistory(ts) {
   $("histCard").hidden = false;
 }
 
-// ---------- графики Ясно: y0/y1 = статус~дата~0-90,240-630p
-const ST = { A: null, W: ["warn", "Ожидается график"], E: ["bad", "⚠️ Экстренные отключения — график не действует"], X: ["warn", "Статус графика неизвестен"] };
-function parseDay(v) {
-  if (!v) return null;
-  const [st, date, outs] = v.split("~");
-  const blocks = (outs || "").split(",").filter(Boolean).map(b => {
-    const pos = b.endsWith("p"); const [s, e] = b.replace("p", "").split("-").map(Number);
-    return { s, e, pos };
-  });
-  return { st, date, blocks };
-}
-const localDate = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
-function renderSchedule() {
-  if (!p.has("gr")) return;
-  $("schedCard").hidden = false;
-  const gr = p.get("gr");
-  $("grp").textContent = "группа " + gr;
-
-  const now = new Date(), today = localDate(now), tomorrow = localDate(new Date(now.getTime() + 86400000));
-  const nowMin = now.getHours() * 60 + now.getMinutes();
-  const days = [parseDay(p.get("y0")), parseDay(p.get("y1"))].filter(Boolean).filter(d => d.date >= today);
-  const box = $("days"); box.innerHTML = "";
-
-  const main = days.find(d => d.date === today) || days[0];
-  const banner = main && ST[main.st];
-  $("schedBanner").hidden = !banner;
-  if (banner) { $("schedBanner").className = "banner " + banner[0]; $("schedBanner").textContent = banner[1]; }
-  $("next").textContent = days.length ? "" : "Ясно пока не отдаёт график для этой группы";
-
-  for (const d of days) {
-    const isToday = d.date === today;
-    const applies = d.st === "A";
-    const row = el("div", "drow");
-    const name = el("div", "label");
-    name.textContent = isToday ? "Сегодня" : d.date === tomorrow ? "Завтра" : d.date.slice(8) + "." + d.date.slice(5, 7);
-    const bar = el("div", "tl day" + (applies ? "" : " off"));
-    if (d.st === "W") bar.title = "ожидается график";
-    for (const b of d.blocks) {
-      const blk = el("div", "blk" + (b.pos ? " p" : ""), `left:${b.s / 1440 * 100}%;width:${(b.e - b.s) / 1440 * 100}%`);
-      blk.title = `${mm(b.s)}–${mm(b.e)}`;
-      bar.appendChild(blk);
-    }
-    if (isToday) bar.appendChild(el("div", "now", `left:calc(${nowMin / 1440 * 100}% - 1px)`));
-    row.append(name, bar);
-    box.appendChild(row);
-
-    if (isToday && applies) {
-      const cur = d.blocks.find(b => b.s <= nowMin && nowMin < b.e);
-      const nxt = d.blocks.find(b => b.s > nowMin);
-      const nextDay = days.find(x => x.date === tomorrow);
-      const cont = cur && cur.e === 1440 && nextDay?.st === "A" && nextDay.blocks.find(b => b.s === 0);
-      $("next").textContent = cont ? `Сейчас отключение по графику, до ${mm(cont.e)} завтра`
-                            : cur ? `Сейчас отключение по графику, до ${mm(cur.e)}`
-                            : nxt ? `Следующее отключение ${mm(nxt.s)}–${mm(nxt.e)}`
-                            : "Сегодня отключений по графику больше нет";
-    }
-  }
-  if (days.length) {
-    const ax = el("div", "axis daxis");
-    ax.innerHTML = ["00", "06", "12", "18", "24"].map(h => `<span>${h}</span>`).join("");
-    box.appendChild(ax);
-  }
-
-  // выбор группы — только из кнопки клавиатуры «📊 Панель»
-  const gl = p.get("gl") || "";
-  const groups = /^\d+$/.test(gl) ? Array.from({ length: Number(gl) }, (_, i) => `${i + 1}.1`) : gl.split(",").filter(Boolean);
-  if (!groups.includes(gr)) groups.unshift(gr);
-  if (!$("grpSel").options.length) $("grpSel").innerHTML = groups.map(g => `<option value="${g}"${g === gr ? " selected" : ""}>Группа ${g}</option>`).join("");
-  $("pickToggle").hidden = !canSend;
+// ---------- 5. батарея подробно
+function renderBattery() {
+  if (p.get("b") !== "1") return;
+  $("batCard").hidden = false;
+  $("temp").textContent = p.has("t") ? `${num("t").toFixed(1)} °C` : "—";
+  $("volt").textContent = p.has("v") ? `${num("v")} В` : "—";
+  $("ongrid").textContent = W(num("ong"));
+  $("offgrid").textContent = W(num("ofg"));
+  $("batMode").textContent = p.get("m") || "";
 }
 
 function render() {
   const now = Date.now() / 1000;
-  if (!p.has("ts")) {
-    $("gridText").textContent = "Нет данных";
-    $("foot").textContent = "Откройте панель кнопкой в чате бота.";
-    return;
-  }
+  if (!p.has("ts")) return;
   const ts = num("ts");
-  const g = p.get("g"), gs = num("gs");
-  $("gridDot").className = "dot " + (g === "1" ? "ok" : g === "0" ? "bad" : "");
-  $("gridText").textContent = g === "1" ? "Свет есть" : g === "0" ? "Света нет" : "Свет: неизвестно";
-  $("gridSince").textContent = gs && g !== "u" ? `с ${fmt(gs)} · ${dur(now - gs)}` : "";
-
-  renderHistory(ts);
+  renderHero(now);
+  renderSocket();
   renderSchedule();
-
-  if (p.get("b") === "1") {
-    const soc = num("soc"), cap = num("cap");
-    $("soc").textContent = `${soc}%`;
-    $("socBar").style.width = `${Math.max(0, Math.min(100, soc))}%`;
-    $("socBar").style.background = soc < 20 ? "var(--bad)" : soc < 40 ? "var(--warn)" : "var(--ok)";
-    $("energy").textContent = cap ? `≈ ${(cap * soc / 100 / 1000).toFixed(2)} из ${(cap / 1000).toFixed(2)} кВт·ч` : "";
-    $("temp").textContent = p.has("t") ? `${num("t").toFixed(1)} °C` : "—";
-    $("ongrid").textContent = W(num("ong"));
-    $("offgrid").textContent = W(num("ofg"));
-    $("batMode").textContent = p.get("m") || "";
-  } else {
-    $("soc").textContent = "Батарея не отвечала";
-  }
-
-  if (p.has("sk")) {
-    $("sockCard").hidden = false;
-    const sk = p.get("sk");
-    $("sockText").textContent = sk === "1" ? "Включена" : sk === "0" ? "Выключена" : "Недоступна";
-    $("sockBtns").hidden = !canSend || sk === "u";
-    if (p.has("au")) {
-      const au = p.get("au") === "1";
-      $("autoRow").hidden = false;
-      $("autoSw").className = "sw" + (au ? " on" : "");
-      $("autoSw").disabled = !canSend;
-      $("autoText").textContent = au ? "Без света выключена, при возвращении света включится через минуту"
-                                     : "Включается только вручную, в том числе после отключения света";
-    }
-    $("sockOn").className = sk === "1" ? "sec" : "";
-    $("sockOff").className = sk === "1" ? "" : "sec";
-    $("sockPower").textContent = [p.has("sp") ? W(num("sp")) : "", p.has("v") ? `сеть ${num("v")} В` : ""].filter(Boolean).join(" · ");
-  }
-
-  $("refresh").hidden = !canSend;
-  $("openHint").hidden = canSend;
+  renderHistory(ts);
+  renderBattery();
   const age = now - ts;
-  $("foot").textContent = `Данные на ${fmt(ts)}` + (age > 120 ? ` (${dur(age)} назад)` : "") +
-    (age > 600 && canSend ? " — нажмите «Обновить»" : "");
+  $("foot").textContent = `Данные на ${hm(ts)}` + (age > 120 ? ` · ${dur(age)} назад` : "") +
+    (age > 600 && canSend ? " — нажмите «Обновить»" : "") +
+    (!canSend ? " · управлять можно из кнопки «📊 Панель» в чате" : "");
   $("foot").className = "foot" + (age > 600 ? " stale" : "");
 }
 
-function send(obj) {
-  tg?.HapticFeedback?.impactOccurred("medium");
-  tg.sendData(JSON.stringify(obj));   // приложение закроется, бот выполнит команду
+// «Обновить» — большая кнопка Telegram внизу экрана; запасной вариант — кнопка на странице.
+if (canSend) {
+  if (tg.MainButton) {
+    tg.MainButton.setParams({ text: "🔄 Обновить", is_visible: true });
+    tg.MainButton.onClick(() => send({ a: "refresh" }));
+  } else {
+    $("refreshInline").hidden = false;
+  }
 }
-$("sockOn").onclick = () => send({ a: "sock", on: 1 });
-$("sockOff").onclick = () => send({ a: "sock", on: 0 });
-$("pickToggle").onclick = () => { $("pick").hidden = !$("pick").hidden; };
-$("grpSave").onclick = () => send({ a: "grp", g: $("grpSel").value });
-$("autoSw").onclick = () => send({ a: "auto", on: p.get("au") === "1" ? 0 : 1 });
-$("refresh").onclick = () => send({ a: "refresh" });
+$("refreshInline").onclick = () => send({ a: "refresh" });
+
 render();
 setInterval(render, 30000);
 </script>
