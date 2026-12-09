@@ -62,6 +62,14 @@
   .drow .label { font-size: 12px; }
   .daxis { margin-left: 66px; margin-top: 2px; }
   .link { color: var(--accent); font-size: 13px; cursor: pointer; }
+  .autorow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px;
+             padding-top: 12px; border-top: 1px solid var(--unk); }
+  .sw { position: relative; width: 50px; height: 30px; border-radius: 15px; background: var(--unk); flex: none;
+        border: 0; padding: 0; cursor: pointer; transition: background .2s; }
+  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
+               background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .2s; }
+  .sw.on { background: var(--ok); } .sw.on::after { left: 23px; }
+  .sw:disabled { opacity: .5; cursor: default; }
   select { width: 100%; padding: 11px 10px; border-radius: 10px; font-size: 15px; border: 1px solid var(--unk);
            background: var(--card); color: var(--text); }
   .pick { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 10px; }
@@ -115,6 +123,13 @@
     <div class="btns" id="sockBtns" hidden>
       <button id="sockOn">⏻ Включить</button>
       <button id="sockOff" class="sec">⭘ Выключить</button>
+    </div>
+    <div class="autorow" id="autoRow" hidden>
+      <div>
+        <div class="title">Авто</div>
+        <div class="label" id="autoText"></div>
+      </div>
+      <button class="sw" id="autoSw" aria-label="Режим Авто"></button>
     </div>
   </div>
 
@@ -267,6 +282,14 @@ function render() {
     const sk = p.get("sk");
     $("sockText").textContent = sk === "1" ? "Включена" : sk === "0" ? "Выключена" : "Недоступна";
     $("sockBtns").hidden = !canSend || sk === "u";
+    if (p.has("au")) {
+      const au = p.get("au") === "1";
+      $("autoRow").hidden = false;
+      $("autoSw").className = "sw" + (au ? " on" : "");
+      $("autoSw").disabled = !canSend;
+      $("autoText").textContent = au ? "Без света выключена, при возвращении света включится через минуту"
+                                     : "Включается только вручную, в том числе после отключения света";
+    }
     $("sockOn").className = sk === "1" ? "sec" : "";
     $("sockOff").className = sk === "1" ? "" : "sec";
     $("sockPower").textContent = [p.has("sp") ? W(num("sp")) : "", p.has("v") ? `сеть ${num("v")} В` : ""].filter(Boolean).join(" · ");
@@ -288,6 +311,7 @@ $("sockOn").onclick = () => send({ a: "sock", on: 1 });
 $("sockOff").onclick = () => send({ a: "sock", on: 0 });
 $("pickToggle").onclick = () => { $("pick").hidden = !$("pick").hidden; };
 $("grpSave").onclick = () => send({ a: "grp", g: $("grpSel").value });
+$("autoSw").onclick = () => send({ a: "auto", on: p.get("au") === "1" ? 0 : 1 });
 $("refresh").onclick = () => send({ a: "refresh" });
 render();
 setInterval(render, 30000);
