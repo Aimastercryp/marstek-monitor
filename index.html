@@ -275,7 +275,8 @@ function render() {
   $("refresh").hidden = !canSend;
   $("openHint").hidden = canSend;
   const age = now - ts;
-  $("foot").textContent = `Данные на ${fmt(ts)}` + (age > 120 ? ` (${dur(age)} назад)` : "");
+  $("foot").textContent = `Данные на ${fmt(ts)}` + (age > 120 ? ` (${dur(age)} назад)` : "") +
+    (age > 600 && canSend ? " — нажмите «Обновить»" : "");
   $("foot").className = "foot" + (age > 600 ? " stale" : "");
 }
 
