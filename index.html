@@ -52,14 +52,20 @@
   .axis { display: flex; justify-content: space-between; color: var(--hint); font-size: 11px; }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--hint); font-size: 12px; margin-top: 8px; }
   .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
-  .banner { border-radius: 10px; padding: 10px 12px; margin: 10px 0 4px; font-size: 14px; font-weight: 600; }
+  .banner { border-radius: 8px; padding: 6px 10px; margin-top: 8px; font-size: 13px; font-weight: 600; }
   .banner.bad { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
   .banner.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
-  .day-h { margin-top: 12px; }
-  .next { margin-top: 10px; font-weight: 600; }
+  .next { margin-top: 6px; font-size: 14px; }
+  .drow { display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: 8px; margin-top: 6px; }
+  .drow .tl { height: 12px; margin: 0; border-radius: 4px; }
+  .drow .tl .now { top: -3px; bottom: -3px; }
+  .drow .label { font-size: 12px; }
+  .daxis { margin-left: 66px; margin-top: 2px; }
+  .link { color: var(--accent); font-size: 13px; cursor: pointer; }
   select { width: 100%; padding: 11px 10px; border-radius: 10px; font-size: 15px; border: 1px solid var(--unk);
            background: var(--card); color: var(--text); }
-  .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .pick { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 10px; }
+  .pick button { width: auto; padding: 10px 16px; }
 </style>
 </head>
 <body>
@@ -76,16 +82,17 @@
   </div>
 
   <div class="card" id="schedCard" hidden>
-    <div class="row"><span class="title">График Ясно · группа <span id="grp"></span></span><span class="label" id="schedAt"></span></div>
+    <div class="row">
+      <span class="title">График Ясно · <span id="grp"></span></span>
+      <a class="link" id="pickToggle" hidden>сменить</a>
+    </div>
     <div class="banner" id="schedBanner" hidden></div>
     <div class="next" id="next"></div>
     <div id="days"></div>
-    <div class="legend"><span><i style="background:var(--bad)"></i>отключение</span><span><i style="background:var(--warn)"></i>возможно</span><span><i style="background:color-mix(in srgb, var(--ok) 70%, transparent)"></i>свет по графику</span></div>
-    <div class="pick" id="pick">
+    <div class="pick" id="pick" hidden>
       <select id="grpSel"></select>
-      <button id="grpSave">Сохранить группу</button>
+      <button id="grpSave">Сохранить</button>
     </div>
-    <div class="hint" id="pickHint" hidden>Сменить группу можно из кнопки «📊 Панель» под полем ввода.</div>
   </div>
 
   <div class="card">
@@ -170,65 +177,59 @@ function renderSchedule() {
   if (!p.has("gr")) return;
   $("schedCard").hidden = false;
   const gr = p.get("gr");
-  $("grp").textContent = gr;
-  $("schedAt").textContent = p.has("yt") ? `обновлено ${hm(num("yt"))}` : "";
+  $("grp").textContent = "группа " + gr;
 
   const now = new Date(), today = localDate(now), tomorrow = localDate(new Date(now.getTime() + 86400000));
   const nowMin = now.getHours() * 60 + now.getMinutes();
-  const days = [parseDay(p.get("y0")), parseDay(p.get("y1"))].filter(Boolean)
-    .filter(d => d.date >= today);   // устаревшие дни не показываем
+  const days = [parseDay(p.get("y0")), parseDay(p.get("y1"))].filter(Boolean).filter(d => d.date >= today);
   const box = $("days"); box.innerHTML = "";
 
-  // баннер — по статусу сегодняшнего дня (или первого доступного)
   const main = days.find(d => d.date === today) || days[0];
   const banner = main && ST[main.st];
   $("schedBanner").hidden = !banner;
   if (banner) { $("schedBanner").className = "banner " + banner[0]; $("schedBanner").textContent = banner[1]; }
-
-  if (!days.length) { $("next").textContent = "Ясно пока не отдаёт график для этой группы"; }
+  $("next").textContent = days.length ? "" : "Ясно пока не отдаёт график для этой группы";
 
   for (const d of days) {
     const isToday = d.date === today;
-    const name = isToday ? "Сегодня" : d.date === tomorrow ? "Завтра" : d.date.split("-").reverse().join(".");
-    const head = el("div", "label day-h");
     const applies = d.st === "A";
-    head.textContent = name + (applies ? "" : d.st === "W" ? " · ожидается график" : d.st === "E" ? " · график не действует" : "");
-    box.appendChild(head);
+    const row = el("div", "drow");
+    const name = el("div", "label");
+    name.textContent = isToday ? "Сегодня" : d.date === tomorrow ? "Завтра" : d.date.slice(8) + "." + d.date.slice(5, 7);
     const bar = el("div", "tl day" + (applies ? "" : " off"));
+    if (d.st === "W") bar.title = "ожидается график";
     for (const b of d.blocks) {
       const blk = el("div", "blk" + (b.pos ? " p" : ""), `left:${b.s / 1440 * 100}%;width:${(b.e - b.s) / 1440 * 100}%`);
       blk.title = `${mm(b.s)}–${mm(b.e)}`;
       bar.appendChild(blk);
     }
     if (isToday) bar.appendChild(el("div", "now", `left:calc(${nowMin / 1440 * 100}% - 1px)`));
-    box.appendChild(bar);
-    const ax = el("div", "axis"); ax.innerHTML = [0, 6, 12, 18, 24].map(h => `<span>${String(h).padStart(2, "0")}:00</span>`).join("");
-    box.appendChild(ax);
-    const txt = el("div", "label");
-    txt.textContent = d.blocks.length ? "Отключения: " + d.blocks.map(b => `${mm(b.s)}–${mm(b.e)}${b.pos ? " (возможно)" : ""}`).join(", ")
-                                      : (applies ? "Отключений по графику нет" : "");
-    box.appendChild(txt);
+    row.append(name, bar);
+    box.appendChild(row);
 
     if (isToday && applies) {
       const cur = d.blocks.find(b => b.s <= nowMin && nowMin < b.e);
       const nxt = d.blocks.find(b => b.s > nowMin);
-      // отключение до полуночи, продолжающееся завтра с 00:00
       const nextDay = days.find(x => x.date === tomorrow);
       const cont = cur && cur.e === 1440 && nextDay?.st === "A" && nextDay.blocks.find(b => b.s === 0);
-      $("next").textContent = cont ? `Сейчас по графику отключение до ${mm(cont.e)} завтра`
-                            : cur ? `Сейчас по графику отключение до ${mm(cur.e)}`
-                            : nxt ? `Следующее отключение в ${mm(nxt.s)} (через ${dur((nxt.s - nowMin) * 60)})`
+      $("next").textContent = cont ? `Сейчас отключение по графику, до ${mm(cont.e)} завтра`
+                            : cur ? `Сейчас отключение по графику, до ${mm(cur.e)}`
+                            : nxt ? `Следующее отключение ${mm(nxt.s)}–${mm(nxt.e)}`
                             : "Сегодня отключений по графику больше нет";
     }
   }
+  if (days.length) {
+    const ax = el("div", "axis daxis");
+    ax.innerHTML = ["00", "06", "12", "18", "24"].map(h => `<span>${h}</span>`).join("");
+    box.appendChild(ax);
+  }
 
-  // выбор группы
+  // выбор группы — только из кнопки клавиатуры «📊 Панель»
   const gl = p.get("gl") || "";
   const groups = /^\d+$/.test(gl) ? Array.from({ length: Number(gl) }, (_, i) => `${i + 1}.1`) : gl.split(",").filter(Boolean);
   if (!groups.includes(gr)) groups.unshift(gr);
   if (!$("grpSel").options.length) $("grpSel").innerHTML = groups.map(g => `<option value="${g}"${g === gr ? " selected" : ""}>Группа ${g}</option>`).join("");
-  $("pick").hidden = !canSend;
-  $("pickHint").hidden = canSend;
+  $("pickToggle").hidden = !canSend;
 }
 
 function render() {
@@ -283,6 +284,7 @@ function send(obj) {
 }
 $("sockOn").onclick = () => send({ a: "sock", on: 1 });
 $("sockOff").onclick = () => send({ a: "sock", on: 0 });
+$("pickToggle").onclick = () => { $("pick").hidden = !$("pick").hidden; };
 $("grpSave").onclick = () => send({ a: "grp", g: $("grpSel").value });
 $("toChat").onclick = () => tg ? tg.close() : null;
 render();
