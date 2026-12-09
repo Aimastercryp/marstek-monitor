@@ -32,6 +32,9 @@
            background: var(--accent); color: var(--accent-text); cursor: pointer; }
   .foot { text-align: center; color: var(--hint); font-size: 12px; margin: 4px 0 12px; }
   .stale { color: var(--warn); }
+  .btns { display: flex; gap: 10px; margin-top: 12px; }
+  button.sec { background: color-mix(in srgb, var(--hint) 22%, transparent); color: var(--text); }
+  .hint { color: var(--hint); font-size: 13px; margin-top: 10px; }
 </style>
 </head>
 <body>
@@ -57,6 +60,11 @@
     <div class="label">Розетка</div>
     <div class="big" id="sockText">—</div>
     <div class="label" id="sockPower"></div>
+    <div class="btns" id="sockBtns" hidden>
+      <button id="sockOn">⏻ Включить</button>
+      <button id="sockOff" class="sec">⭘ Выключить</button>
+    </div>
+    <div class="hint" id="sockHint" hidden>Управлять розеткой можно из кнопки «📊 Панель» под полем ввода или кнопками в чате.</div>
   </div>
 
   <div class="foot" id="foot"></div>
@@ -104,6 +112,11 @@ function render() {
     $("sockCard").hidden = false;
     const sk = p.get("sk");
     $("sockText").textContent = sk === "1" ? "Включена" : sk === "0" ? "Выключена" : "Недоступна";
+    const canSend = p.get("kb") === "1" && tg && tg.initData !== undefined && tg.platform !== "unknown";
+    $("sockBtns").hidden = !canSend || sk === "u";
+    $("sockHint").hidden = canSend;
+    $("sockOn").className = sk === "1" ? "sec" : "";
+    $("sockOff").className = sk === "1" ? "" : "sec";
     $("sockPower").textContent = [p.has("sp") ? W(num("sp")) : "", p.has("v") ? `сеть ${num("v")} В` : ""].filter(Boolean).join(" · ");
   }
 
@@ -112,6 +125,12 @@ function render() {
   $("foot").className = "foot" + (age > 600 ? " stale" : "");
 }
 
+function sockCmd(on) {
+  tg?.HapticFeedback?.impactOccurred("medium");
+  tg.sendData(JSON.stringify({ a: "sock", on: on ? 1 : 0 }));  // приложение закроется, бот выполнит команду
+}
+$("sockOn").onclick = () => sockCmd(true);
+$("sockOff").onclick = () => sockCmd(false);
 $("toChat").onclick = () => tg ? tg.close() : null;
 render();
 setInterval(render, 30000);
