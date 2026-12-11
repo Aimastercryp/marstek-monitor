@@ -1046,8 +1046,10 @@ function perRange() {
 }
 function aggZ(from, to) {
   const a = { n: 0, off: 0, cnt: 0, max: 0, short: 0, bo: 0, gi: 0, gin: 0, sock: 0, vmin: Infinity, vmax: 0, vs: 0, vn: 0, soc: 101, t: -99, pk: null, list: [] };
-  for (const d of daysArr) {
+  const tz = zOf(kyiv(nowS()).date), tp = todayPeak();
+  for (let d of daysArr) {
     if (d.z < from || d.z > to) continue;
+    if (d.z === tz && tp && tp.pkW > d.pkW) d = { ...d, pkW: tp.pkW, pkMin: tp.pkMin, pkDur: tp.pkDur };   // живой пик свежее архива
     a.n++; a.list.push(d);
     a.off += d.off; a.cnt += d.cnt; a.short += d.short; a.max = Math.max(a.max, d.max);
     a.bo += d.bo; a.gi += d.gi; a.gin += d.gin; a.sock += d.sock;
@@ -1089,7 +1091,9 @@ function peakBox(box, pk, withDate) {
   if (!pk) return;
   box.innerHTML = `<span class="hint" style="flex:none">Пик${withDate ? "" : " сегодня"}</span><b>${W(pk.pkW)}</b>` +
     `<span>${withDate ? dmZ(pk.z) + " " : ""}в ${hhmmM(pk.pkMin)}</span>` +
-    `<div class="hint">Нагрузка держалась около пика (не ниже 80%) ${pkDurS(pk.pkDur)}${pk.pkW > S.maxW * 0.8 ? ` — близко к пределу инвертора ${W(S.maxW)}` : ""}</div>`;
+    `<div class="hint">Нагрузка держалась около пика (не ниже 80%) ${pkDurS(pk.pkDur)}.</div>` +
+    (pk.pkW > S.maxW ? `<div class="hint" style="color:var(--bad)">Это больше предела резервного выхода ${W(S.maxW)}: от батареи такую нагрузку она не потянет.</div>`
+      : pk.pkW > S.maxW * 0.8 ? `<div class="hint" style="color:var(--bat)">Близко к пределу резервного выхода ${W(S.maxW)} — при работе от батареи осторожнее.</div>` : "");
 }
 const kwhS = wh => `${(wh / 1000).toFixed(wh >= 10000 ? 1 : 2)} кВт·ч`;
 
