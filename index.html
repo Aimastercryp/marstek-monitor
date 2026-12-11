@@ -251,6 +251,16 @@ function renderHero(now) {
     // Автономность: запас энергии / текущая нагрузка на резервном выходе
     const load = num("ofg");
     const rt = $("runtime");
+    const chg = -(num("ong") ?? 0);   // зарядка от сети приходит со знаком минус
+    if (cap && chg > 50 && soc < 100) {
+      // недостающая энергия / мощность зарядки (≈92% доходит до батареи; в конце зарядка замедляется)
+      const hrs = cap * (100 - soc) / 100 / (chg * 0.92);
+      rt.hidden = false;
+      rt.innerHTML = `⚡ Заряжается ${W(chg)} · до 100% примерно <b>${dur(hrs * 3600)}</b>` +
+        `<span class="sub"> (к ${hm(Date.now() / 1000 + hrs * 3600)})</span>`;
+      return;
+    }
+    if (cap && soc >= 100 && g === "1") { rt.hidden = false; rt.innerHTML = "✅ Батарея заряжена полностью"; return; }
     rt.hidden = !(cap && load != null && (g === "0" || load > 5));
     if (!rt.hidden) {
       if (load > 5) {
