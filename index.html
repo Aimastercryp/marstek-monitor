@@ -181,6 +181,7 @@
   .empty { color: var(--hint); text-align: center; padding: 18px 8px; font-size: 14px; }
   #supCard .v, #enCard .v, #bCard .v, #vCard .v { font-size: 14px; }
   .card { scroll-margin-top: 72px; }
+  .tap { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .tap { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .1s, opacity .1s; }
   .tap:active { transform: scale(.97); opacity: .75; }
   #hero.tap .src span::after { content: " · подробнее ›"; color: var(--dim); text-transform: none; letter-spacing: 0; font-weight: 500; }
@@ -513,7 +514,7 @@
 </main>
 
 <div id="sheetBg"></div>
-<div id="sheet" role="dialog" aria-modal="true"><div class="grip"></div><div class="st" id="shT"></div><div class="sv" id="shV"></div><div class="sb" id="shB"></div><div id="shGo"></div><button class="close" id="shX">Закрыть</button></div>
+<div id="sheet" role="dialog" aria-modal="true"><div class="grip"></div><div class="st" id="shT"></div><div class="sv" id="shV"></div><div class="sb" id="shB"></div><div id="shGo"></div><div class="hint" style="text-align:center;margin-top:12px;font-size:12px">Подсказка: короткое нажатие — переход, долгое — пояснение</div><button class="close" id="shX">Закрыть</button></div>
 <nav id="nav">
   <button data-t="home" class="cur"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Главная</button>
   <button data-t="sched"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Графики</button>
@@ -524,6 +525,23 @@
 
 <script>
 "use strict";
+// Версия страницы. Telegram держит старую копию в кэше — при открытии проверяем, нет ли новее, и перезагружаемся.
+const BUILD = "2026-12-12.4";
+(async () => {
+  try {
+    const u = new URL(location.href);
+    if (u.searchParams.get("bv") === BUILD) return;
+    const r = await fetch(`${location.pathname}?bv=${Date.now()}`, { cache: "no-store" });
+    const m = r.ok && (await r.text()).match(/const BUILD = "([^"]+)"/);
+    if (m && m[1] !== BUILD && sessionStorage.getItem("bvTried") !== m[1]) {
+      sessionStorage.setItem("bvTried", m[1]);   // не зациклиться, если CDN ещё отдаёт старое
+      u.searchParams.set("bv", m[1]);
+      location.replace(u.toString());
+    }
+  } catch {}
+})();
+// Ошибки показываем внизу страницы — чтобы было видно, если что-то сломалось в Telegram
+addEventListener("error", e => { const f = document.getElementById("foot"); if (f) f.textContent = "⚠️ Ошибка: " + (e.message || e.type) + " · " + f.textContent; });
 const tg = window.Telegram?.WebApp;
 tg?.ready(); tg?.expand();
 try { tg?.setHeaderColor?.("#000000"); tg?.setBackgroundColor?.("#000000"); tg?.setBottomBarColor?.("#121214"); tg?.disableVerticalSwipes?.(); } catch {}
@@ -1637,7 +1655,7 @@ const INFO = {
     P_("Сколько батарея отдаёт на резервный выход, к которому подключён дом и розетка.") +
     P_("При свете тут 0: ток идёт напрямую из сети, счётчик батареи его не видит. Нагрузка без зарядки — признак работы от батареи."), [L.load24]]],
   mode: [["dMode"], M => ["Режим батареи", txt("dMode"),
-    P_("Батарея сообщает режим работы — у вас Manual. Включён ли UPS, через API не видно, но у вас он включён: дом всегда на резервном выходе, при пропаже сети батарея подхватывает за доли секунды.")]],
+    P_("Батарея сообщает режим работы — у вас Manual. Включён ли UPS, через API не видно, но у вас он включён: дом всегда на резервном выходе, при пропаже сети батарея подхватывает за доли секунды."), [["🔋 Батарея Venus E", "ctl", "batInfo"]]]],
   sockH: [["dSock"], M => ["Розетка", txt("dSock"),
     P_(`Умная розетка на резервном выходе. На батарее она выключается и включается только вручную${M.au ? "; когда свет возвращается — включается сама через минуту (Авто)" : ""}.`) +
     P_(`Сегодня: <b>${num("ed") != null ? KWH(num("ed") * 1000) : "—"}</b>, за месяц <b>${num("em") != null ? KWH(num("em") * 1000) : "—"}</b>.`), [L.sock, L.pk, L.en7]]],
@@ -1655,39 +1673,54 @@ const INFO = {
   aOff: [["aOff"], () => ["Без света", txt("aOff"), P_("Суммарное время без света за период. Стрелка — сравнение с предыдущим таким же периодом: ▼ зелёная — стало лучше, ▲ красная — хуже."), [L.sup30, L.hist]]],
   aAv: [["aAv"], () => ["Доступность", txt("aAv"), P_("Доля времени со светом: 100% — света не было ни минуты без. Считается по дням с данными."), [L.sup30]]],
   aCnt: [["aCnt"], () => ["Отключений", txt("aCnt"), P_("Сколько раз свет пропадал за период. Кратковременные перебои (до 5 мин) тоже считаются, отдельно указаны под цифрами."), [L.sup30]]],
-  aAvg: [["aAvg"], () => ["Среднее отключение", txt("aAvg"), P_("Время без света, делённое на число отключений.")]],
+  aAvg: [["aAvg"], () => ["Среднее отключение", txt("aAvg"), P_("Время без света, делённое на число отключений."), [L.sup30]]],
   aMax: [["aMax"], () => ["Самое долгое отключение", txt("aMax"), P_("Самое длинное непрерывное отключение за период. Какой день — видно на столбиках: нажмите на самый высокий."), [L.sup30]]],
   eBo: [["eBo"], () => ["Отдала батарея", txt("eBo"), P_("Энергия, которую батарея отдала дому за период — по сути, сколько вы прожили на батарее."), [L.bat30, L.csv]]],
   eGi: [["eGi"], () => ["Зарядка от сети", txt("eGi"), P_("Сколько батарея взяла от сети на зарядку. Ночная часть (23:00–07:00) — отдельно, для двухзонного тарифа. Стоимость появится, если указать тариф."), [L.rep, L.csv]]],
   eSo: [["eSo"], () => ["Розетка", txt("eSo"), P_("Сколько энергии прошло через умную розетку за период — по её счётчику. Это не вся квартира: общего счётчика у платы нет."), [L.pk, L.sock]]],
   bCyc: [["bCyc"], () => ["Эквивалентные циклы", txt("bCyc"), P_("Сколько полных разрядов «набежало» за период: отданная энергия ÷ ёмкость 5,12 кВт·ч. Ресурс Venus E — больше 6000 циклов."), [L.en7]]],
   bMin: [["bMin"], () => ["Минимальный заряд", txt("bMin"), P_("Самый низкий заряд за период. Если часто ниже 20–30% — стоит экономнее расходовать в отключения или поднять резерв."), [L.set]]],
-  bT: [["bT"], () => ["Максимальная температура", txt("bT"), P_("Самая высокая температура батареи за период. Норма — до 45 °C.")]],
+  bT: [["bT"], () => ["Максимальная температура", txt("bT"), P_("Самая высокая температура батареи за период. Норма — до 45 °C."), [L.fc]]],
   vMn: [["vMn"], () => ["Минимальное напряжение", txt("vMn"), P_("Самое низкое напряжение за период по розетке. Ниже 207 В — проблема в сети: техника с моторами может греться."), [L.volt24]]],
   vMx: [["vMx"], () => ["Максимальное напряжение", txt("vMx"), P_("Самое высокое напряжение за период. Выше 253 В — опасно для техники; стоит подумать о реле напряжения."), [L.volt24]]],
-  vAv: [["vAv"], () => ["Среднее напряжение", txt("vAv"), P_("Среднее по дням. Норма — около 230 В.")]],
+  vAv: [["vAv"], () => ["Среднее напряжение", txt("vAv"), P_("Среднее по дням. Норма — около 230 В."), [L.volt24]]],
   // ---------- управление
   sockW: [["sockW"], M => ["Мощность розетки сейчас", txt("sockW"), P_(`Что сейчас берёт техника в розетке. Постоянный предел резервного выхода — ${W(S.maxW)}, пиковый — ${W(S.surgeW)} до 10 с.`), [L.pk, L.calc]]],
   sockV: [["sockV"], () => ["Напряжение", txt("sockV"), P_("Норма — 207–253 В."), [L.volt24, L.volt30]]],
   eDay: [["eDay"], () => ["Розетка сегодня", txt("eDay"), P_("Энергия через розетку с полуночи — по её собственному счётчику."), [L.en7, L.pk]]],
   eMonth: [["eMonth"], () => ["Розетка за месяц", txt("eMonth"), P_("Энергия через розетку с 1-го числа."), [["🔋 Энергия за 30 дней", "an", "enCard", "30"]]]],
   sockPk: [["sockPeak"], null, L.pk],
-  cCap: [["cCap"], M => ["Ёмкость батареи", txt("cCap"), P_("Venus E 5,12 кВт·ч (LiFePO₄, 16 ячеек, 51,2 В). Глубина разряда — 90%, ресурс — более 6000 циклов. Резервный выход: постоянно 2,5 кВА, пиково 3,5 кВА до 10 с.")]],
+  cCap: [["cCap"], M => ["Ёмкость батареи", txt("cCap"), P_("Venus E 5,12 кВт·ч (LiFePO₄, 16 ячеек, 51,2 В). Глубина разряда — 90%, ресурс — более 6000 циклов. Резервный выход: постоянно 2,5 кВА, пиково 3,5 кВА до 10 с."), [L.fc]]],
 };
+// Нажатие — сразу на нужную страницу (первая ссылка). Если она ведёт в ту же карточку — пояснение.
+// Долгое нажатие (0,5 с) — всегда пояснение.
+function infoFor(fn) { const M = lastM; return M && M.has && fn ? fn(M, lastF, lastEv || {}) : null; }
 function bindInfo() {
   for (const [key, [ids, fn, direct]] of Object.entries(INFO)) {
     for (const id of ids) {
       const v = $(id); if (!v) continue;
-      // нажимаем на всю плитку/ячейку, если цифра в ней
       const host = v.classList.contains("card") || v.id === "dPeakRow" || v.classList.contains("peak") ? v : v.closest(".tile, .kv > div, .grid3 > div") || v;
       host.classList.add("tap");
+      const skip = e => e.target.closest("button, a, input, .b, .cal i, .hm i, .tl, .toplist div, .seg2") && host.id !== "dPeakRow";
+      let lpTimer = null, lpDone = false, sx = 0, sy = 0;
+      host.addEventListener("pointerdown", e => {
+        if (skip(e) || direct) return;
+        lpDone = false; sx = e.clientX; sy = e.clientY;
+        lpTimer = setTimeout(() => { const o = infoFor(fn); if (!o) return; lpDone = true; tg?.HapticFeedback?.impactOccurred("medium"); openSheet(o[0], o[1], o[2], o[3]); }, 500);
+      });
+      host.addEventListener("pointermove", e => { if (lpTimer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) { clearTimeout(lpTimer); lpTimer = null; } });
+      for (const ev of ["pointerup", "pointercancel", "pointerleave"]) host.addEventListener(ev, () => { clearTimeout(lpTimer); lpTimer = null; });
+      host.addEventListener("contextmenu", e => e.preventDefault());
       host.addEventListener("click", e => {
-        if (e.target.closest("button, a, input, .b, .cal i, .hm i, .tl, .toplist div, .seg2") && host.id !== "dPeakRow") return;
+        if (skip(e)) return;
+        if (lpDone) { lpDone = false; return; }
         haptic();
         if (direct) return goTo(direct[1], direct[2], direct[3]);
-        const M = lastM; if (!M || !M.has) return;
-        const [t, val, body, links] = fn(M, lastF, lastEv || {});
-        openSheet(t, val, body, links);
+        const o = infoFor(fn); if (!o) return;
+        const go = (o[3] || [])[0];
+        const target = go && typeof go[1] === "string" ? $(go[2]) : null;
+        if (target && !target.contains(host)) goTo(go[1], go[2], go[3]);
+        else openSheet(o[0], o[1], o[2], o[3]);
       });
     }
   }
