@@ -2,527 +2,1133 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Дом: энергия</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Marstek Energy</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root {
-    --bg: var(--tg-theme-secondary-bg-color, #f2f2f7);
-    --card: var(--tg-theme-bg-color, #fff);
-    --text: var(--tg-theme-text-color, #111);
-    --hint: var(--tg-theme-hint-color, #6e6e73);
-    --accent: var(--tg-theme-button-color, #2481cc);
-    --accent-text: var(--tg-theme-button-text-color, #fff);
-    --ok: #30b350; --bad: #e5483b; --warn: #f08c00;
-    --line: color-mix(in srgb, var(--hint) 22%, transparent);
-    --unk: color-mix(in srgb, var(--hint) 35%, transparent);
+    --bg: #000; --card: #121214; --card2: #1c1c1f; --line: #2a2a2e;
+    --text: #f5f5f7; --hint: #8e8e93; --dim: #5a5a60;
+    --grid: #34c759; --bat: #ff9f0a; --bad: #ff453a; --chg: #0a84ff; --unk: #636366;
+    --acc: #0a84ff;
+    --safe-b: env(safe-area-inset-bottom, 0px);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
-  body { margin: 0; padding: 12px 12px 24px; background: var(--bg); color: var(--text);
-         font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  .card { background: var(--card); border-radius: 18px; padding: 16px; margin-bottom: 12px; }
-  .h { font-size: 17px; font-weight: 700; }
-  .sub { color: var(--hint); font-size: 14px; }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  html, body { background: var(--bg); }
+  body { margin: 0; color: var(--text); font: 15px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+         -webkit-font-smoothing: antialiased; overscroll-behavior-y: contain; }
+  main { padding: 10px 12px calc(84px + var(--safe-b)); }
   .num { font-variant-numeric: tabular-nums; }
+  .hint { color: var(--hint); font-size: 13px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .card { background: var(--card); border-radius: 20px; padding: 16px; margin-bottom: 10px; animation: fade .35s ease both; }
+  .card h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--hint); letter-spacing: .2px; }
+  .card h3 b { color: var(--text); font-weight: 600; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+
+  /* шапка */
+  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between;
+           padding: 10px 16px 8px; background: rgba(0,0,0,.82); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+  header .t { font-size: 17px; font-weight: 700; letter-spacing: -.2px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; background: var(--card2); font-size: 12px; color: var(--hint); }
+  .pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--unk); }
+  .pill.ok i { background: var(--grid); box-shadow: 0 0 6px var(--grid); }
+  .pill.warn i { background: var(--bat); } .pill.bad i { background: var(--bad); }
+  #ptr { position: fixed; top: 0; left: 50%; z-index: 6; transform: translate(-50%, -40px); padding: 6px 14px; border-radius: 99px;
+         background: var(--card2); font-size: 13px; color: var(--hint); transition: transform .2s; pointer-events: none; }
+
+  /* нижнее меню */
+  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-template-columns: repeat(5, 1fr);
+        padding: 6px 4px calc(6px + var(--safe-b)); background: rgba(18,18,20,.9); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+        border-top: 1px solid var(--line); }
+  nav button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; font-size: 11px; color: var(--dim); min-height: 48px; }
+  nav button svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  nav button.cur { color: var(--text); }
+  nav button.cur svg { stroke: var(--acc); }
 
   /* главный статус */
-  .hero { padding: 18px 16px; }
-  .hero.on  { background: color-mix(in srgb, var(--ok) 14%, var(--card)); }
-  .hero.onbat { background: color-mix(in srgb, var(--warn) 16%, var(--card)); }
-  .hero.off { background: color-mix(in srgb, var(--bad) 14%, var(--card)); }
-  .state { display: flex; align-items: center; gap: 10px; font-size: 28px; font-weight: 800; line-height: 1.15; }
-  .state .ic { font-size: 30px; }
-  .hero .sub { margin-top: 4px; font-size: 15px; }
-  .bat { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
-  .bat .pct { font-size: 24px; font-weight: 800; min-width: 64px; }
-  .bat .meter { flex: 1; height: 12px; border-radius: 6px; background: var(--unk); overflow: hidden; }
-  .bat .meter > div { height: 100%; width: 0; border-radius: 6px; background: var(--ok); transition: width .4s; }
-  .bat .kwh { font-size: 14px; color: var(--hint); white-space: nowrap; }
+  .hero { position: relative; overflow: hidden; padding: 18px 16px 16px; }
+  .hero::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 90% at 0% 0%, var(--sc) 0%, transparent 60%); opacity: .22; }
+  .hero > * { position: relative; }
+  .src { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--sc); text-transform: uppercase; letter-spacing: .6px; }
+  .src i { width: 8px; height: 8px; border-radius: 50%; background: var(--sc); box-shadow: 0 0 8px var(--sc); animation: pulse 2s infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .big { font-size: 30px; font-weight: 700; letter-spacing: -.6px; line-height: 1.15; margin-top: 6px; }
+  .since { color: var(--hint); font-size: 14px; margin-top: 2px; }
+  .socrow { display: flex; align-items: baseline; gap: 10px; margin-top: 16px; }
+  .socrow .p { font-size: 44px; font-weight: 700; letter-spacing: -1.5px; line-height: 1; }
+  .socrow .p small { font-size: 22px; letter-spacing: 0; color: var(--hint); font-weight: 600; }
+  .socrow .k { color: var(--hint); font-size: 14px; }
+  .meter { height: 8px; border-radius: 4px; background: var(--card2); overflow: hidden; margin-top: 10px; position: relative; }
+  .meter > div { height: 100%; border-radius: 4px; background: var(--sc); transition: width .6s cubic-bezier(.2,.8,.2,1); }
+  .meter .res { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--bad); opacity: .8; }
+  .line2 { margin-top: 12px; font-size: 14px; color: var(--hint); }
+  .line2 b { color: var(--text); font-weight: 600; }
 
-  /* кнопки */
-  button { font: inherit; border: 0; cursor: pointer; }
-  .btn { width: 100%; min-height: 52px; border-radius: 14px; font-size: 17px; font-weight: 700;
-         background: var(--accent); color: var(--accent-text); transition: transform .08s, opacity .2s; }
-  .btn:active { transform: scale(.98); }
-  .btn.ghost { background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad); }
-  .btn:disabled { opacity: .45; cursor: default; transform: none; }
+  /* плитки */
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .tile { background: var(--card); border-radius: 18px; padding: 14px; min-height: 92px; animation: fade .35s ease both; }
+  .tile .l { color: var(--hint); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  .tile .v { font-size: 22px; font-weight: 700; letter-spacing: -.4px; margin-top: 4px; }
+  .tile .s { color: var(--hint); font-size: 12px; margin-top: 2px; }
+  .tile.wide { grid-column: 1 / -1; }
 
-  /* розетка */
-  .sock-state { font-size: 15px; color: var(--hint); text-align: right; }
-  .sock-state b { color: var(--text); font-size: 17px; }
-  #sockBtn { margin-top: 14px; }
-  .auto { display: flex; align-items: center; gap: 12px; margin: 12px -16px -16px; padding: 14px 16px;
-          border-top: 1px solid var(--line); cursor: pointer; border-radius: 0 0 18px 18px; }
-  .auto:active { background: var(--line); }
-  .auto .txt { flex: 1; }
-  .auto .t { font-weight: 700; }
-  .sw { position: relative; width: 52px; height: 32px; border-radius: 16px; background: var(--unk); flex: none; transition: background .2s; }
-  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%;
-               background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .2s; }
-  .sw.on { background: var(--ok); } .sw.on::after { left: 23px; }
-  .auto.locked { cursor: default; } .auto.locked:active { background: none; } .auto.locked .sw { opacity: .5; }
+  /* схема потоков */
+  .flow svg { width: 100%; height: auto; display: block; margin-top: 6px; }
+  .flow .node { fill: var(--card2); stroke: var(--line); stroke-width: 1; }
+  .flow .ic { font-size: 18px; text-anchor: middle; dominant-baseline: central; }
+  .flow .nl { fill: var(--hint); font-size: 10px; text-anchor: middle; }
+  .flow .wl { fill: var(--text); font-size: 11px; font-weight: 600; text-anchor: middle; }
+  .flow path.base { stroke: var(--line); stroke-width: 3; fill: none; stroke-linecap: round; }
+  .flow path.f { stroke-width: 3; fill: none; stroke-linecap: round; stroke-dasharray: 2 9; animation: dash 1s linear infinite; }
+  @keyframes dash { to { stroke-dashoffset: -11; } }
 
-  /* график Ясно */
-  .tap { cursor: pointer; }
-  .chev { color: var(--accent); font-size: 15px; font-weight: 600; white-space: nowrap; }
-  .next { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 12px; border-radius: 12px;
-          background: var(--bg); font-size: 16px; font-weight: 600; }
-  .next.now { background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad); }
-  .next .when { display: block; font-size: 14px; font-weight: 400; color: var(--hint); }
-  .banner { margin-top: 12px; padding: 10px 12px; border-radius: 12px; font-size: 15px; font-weight: 700; }
-  .banner.bad { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
-  .banner.warn { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
-  .drow { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 10px; margin-top: 12px; }
-  .drow .sub { font-size: 14px; }
-  .tl { position: relative; display: flex; height: 18px; border-radius: 6px; overflow: hidden; background: var(--unk); }
-  .tl.day { background: color-mix(in srgb, var(--ok) 55%, transparent); }
-  .tl.off { opacity: .35; }
+  /* Energy Score */
+  .score { display: flex; gap: 16px; align-items: center; margin-top: 10px; }
+  .ring { position: relative; width: 92px; height: 92px; flex: none; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring .rn { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring .rn b { font-size: 28px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+  .ring .rn span { font-size: 10px; color: var(--hint); }
+  .reasons { list-style: none; margin: 12px 0 0; padding: 0; }
+  .reasons li { padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .reasons li .w { color: var(--bad); font-weight: 600; margin-right: 6px; }
+  .reasons li .tip { display: block; color: var(--hint); font-size: 13px; margin-top: 2px; }
+
+  /* детали */
+  .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; margin-top: 12px; }
+  .kv .v { font-size: 17px; font-weight: 600; margin-top: 1px; }
+
+  /* шкалы */
+  .tl { position: relative; height: 16px; border-radius: 5px; overflow: hidden; background: var(--card2); }
+  .tl.day { background: color-mix(in srgb, var(--grid) 50%, var(--card2)); }
+  .tl.nd { background: repeating-linear-gradient(45deg, var(--card2) 0 6px, #232327 6px 12px); }
   .tl .blk { position: absolute; top: 0; bottom: 0; background: var(--bad); }
-  .tl .blk.p { background: repeating-linear-gradient(45deg, var(--warn) 0 4px, color-mix(in srgb, var(--warn) 45%, transparent) 4px 8px); }
-  .tl .nowm { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--text); border-radius: 2px; }
-  .axis { display: flex; justify-content: space-between; color: var(--hint); font-size: 13px; margin-top: 4px; }
-  .daxis { margin-left: 80px; }
-  .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
-  .chip { min-height: 46px; border-radius: 12px; background: var(--bg); color: var(--text); font-size: 16px; font-weight: 600; }
-  .chip.cur { background: var(--accent); color: var(--accent-text); }
-  .chip:active { transform: scale(.96); }
+  .tl .blk.p { background: repeating-linear-gradient(45deg, var(--bat) 0 4px, color-mix(in srgb, var(--bat) 40%, transparent) 4px 8px); }
+  .tl .nowm { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: #fff; border-radius: 1px; }
+  .tl .ndl { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--hint); }
+  .drow { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; color: var(--hint); }
+  .axis { display: flex; justify-content: space-between; color: var(--dim); font-size: 11px; margin-top: 4px; }
+  .daxis { margin-left: 74px; }
+  .seg { position: absolute; top: 0; bottom: 0; }
+  .y { background: var(--grid); } .n { background: var(--bad); } .u { background: var(--unk); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--hint); font-size: 12px; margin-top: 10px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .banner { margin-top: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; font-weight: 600; }
+  .banner.bad { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
+  .banner.warn { background: color-mix(in srgb, var(--bat) 16%, transparent); color: var(--bat); }
+  .next { margin-top: 12px; padding: 12px; border-radius: 14px; background: var(--card2); font-weight: 600; }
+  .next.now { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
+  .next .when { display: block; font-weight: 400; color: var(--hint); font-size: 13px; margin-top: 2px; }
+  .chips { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 12px; }
+  .chip { min-width: 0; min-height: 42px; padding: 4px 2px; border-radius: 12px; background: var(--card2); font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+  #appl .chip { font-size: 12.5px; }
+  .chip.cur { background: var(--acc); }
+  .link { color: var(--acc); font-size: 14px; font-weight: 600; padding: 6px 0; }
 
-  /* история */
-  .hist .tl { height: 24px; margin-top: 12px; }
-  .seg { height: 100%; }
-  .seg.y { background: var(--ok); } .seg.n { background: var(--bad); } .seg.u { background: var(--unk); }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--hint); font-size: 13px; margin-top: 10px; }
-  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  /* сегменты */
+  .seg2 { display: flex; gap: 3px; padding: 3px; border-radius: 11px; background: var(--card2); }
+  .seg2 button { flex: 1; min-height: 32px; padding: 0 10px; border-radius: 8px; color: var(--hint); font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .seg2 button.cur { background: #3a3a3e; color: var(--text); }
 
-  /* батарея подробно */
-  .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; margin-top: 12px; }
-  .kv .v { font-size: 18px; font-weight: 700; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .grid3 > div { padding: 10px; border-radius: 12px; background: var(--card2); }
+  .grid3 .v { font-size: 16px; font-weight: 700; margin-top: 2px; }
+  .grid3 .hint { font-size: 11px; }
 
-  .runtime { margin-top: 10px; font-size: 15px; }
-  .runtime b { font-size: 17px; }
-  .energy { display: flex; gap: 8px; margin-top: 12px; }
-  .energy > div { flex: 1; padding: 10px 12px; border-radius: 12px; background: var(--bg); }
-  .energy .v { font-size: 18px; font-weight: 700; }
+  /* графики */
+  .chart { position: relative; margin-top: 12px; }
+  .chart svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
+  .chart .tip { position: absolute; top: 0; transform: translateX(-50%); padding: 4px 8px; border-radius: 8px; background: var(--card2);
+                font-size: 12px; white-space: nowrap; pointer-events: none; }
+  .gl { stroke: var(--line); stroke-width: 1; }
+  .gt { fill: var(--dim); font-size: 10px; }
 
-  /* статистика */
-  .seg2 { display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: var(--bg); }
-  .seg2 button { min-height: 32px; padding: 0 12px; border-radius: 8px; background: none; color: var(--hint); font-size: 14px; font-weight: 600; }
-  .seg2 button.cur { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.15); }
-  .sgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
-  .sgrid > div { padding: 10px; border-radius: 12px; background: var(--bg); }
-  .sgrid .v { font-size: 17px; font-weight: 700; }
-  .sgrid .sub { font-size: 13px; }
-  .bars { display: flex; align-items: flex-end; gap: 2px; height: 90px; margin-top: 14px; }
-  .bars .b { flex: 1; height: 100%; display: flex; align-items: flex-end; cursor: pointer; border-radius: 3px; }
-  .bars .b > i { display: block; width: 100%; min-height: 3px; border-radius: 3px; background: color-mix(in srgb, var(--ok) 45%, transparent); }
+  .bars { display: flex; align-items: flex-end; gap: 2px; height: 80px; margin-top: 12px; }
+  .bars .b { flex: 1; height: 100%; display: flex; align-items: flex-end; cursor: pointer; }
+  .bars .b > i { display: block; width: 100%; min-height: 3px; border-radius: 3px; background: color-mix(in srgb, var(--grid) 40%, transparent); }
   .bars .b.has > i { background: var(--bad); }
-  .bars .b.sel > i { outline: 2px solid var(--text); outline-offset: 1px; }
-  .bars .b.today > i { opacity: .7; }
-  .dayinfo { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg); font-size: 15px; }
+  .bars .b.sel > i { outline: 2px solid #fff; outline-offset: 1px; }
+  .dayinfo { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--card2); font-size: 13px; color: var(--hint); }
 
-  .foot { text-align: center; color: var(--hint); font-size: 14px; margin: 6px 8px 12px; }
-  .foot.stale { color: var(--warn); font-weight: 600; }
-  #refreshInline { margin-top: 4px; }
+  /* управление */
+  .btn { width: 100%; min-height: 50px; border-radius: 14px; font-size: 16px; font-weight: 600; background: var(--acc); color: #fff; transition: transform .1s, opacity .2s; }
+  .btn:active { transform: scale(.98); }
+  .btn.off { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }
+  .btn:disabled { opacity: .4; transform: none; }
+  .toggle { display: flex; align-items: center; gap: 12px; padding: 14px 0 0; margin-top: 12px; border-top: 1px solid var(--line); cursor: pointer; }
+  .toggle .txt { flex: 1; } .toggle .txt b { font-weight: 600; }
+  .sw { position: relative; width: 51px; height: 31px; border-radius: 16px; background: #39393d; flex: none; transition: background .2s; }
+  .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; transition: left .2s; }
+  .sw.on { background: var(--grid); } .sw.on::after { left: 22px; }
+  .toggle.locked { cursor: default; } .toggle.locked .sw { opacity: .45; }
+  .set { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .set:first-of-type { border-top: 0; }
+  .step { display: flex; align-items: center; gap: 4px; }
+  .step button { width: 38px; height: 38px; border-radius: 10px; background: var(--card2); font-size: 20px; font-weight: 600; }
+  .step span { min-width: 74px; text-align: center; font-weight: 600; }
+
+  /* AI */
+  .ins { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .ins:first-of-type { border-top: 0; }
+  .ins .e { font-size: 22px; line-height: 1.2; }
+  .ins b { display: block; font-weight: 600; }
+  .ins span { color: var(--hint); font-size: 13px; }
+  .empty { color: var(--hint); text-align: center; padding: 18px 8px; font-size: 14px; }
+  .foot { text-align: center; color: var(--dim); font-size: 12px; margin: 8px 0 4px; }
 </style>
 </head>
 <body>
-  <!-- 1. Главное: свет и заряд -->
-  <div class="card hero" id="hero">
-    <div class="state"><span class="ic" id="stIcon">❔</span><span id="stText">Нет данных</span></div>
-    <div class="sub" id="stSince">Откройте панель кнопкой «📊 Панель» в чате бота</div>
-    <div class="bat" id="batRow" hidden>
-      <span class="pct num" id="soc">—</span>
-      <div class="meter"><div id="socBar"></div></div>
-      <span class="kwh num" id="kwh"></span>
-    </div>
-    <div class="runtime" id="runtime" hidden></div>
-  </div>
+<div id="ptr">↓ Потяните, чтобы обновить</div>
+<header>
+  <span class="t">Marstek Energy</span>
+  <span class="pill" id="conn"><i></i><span>нет данных</span></span>
+</header>
 
-  <!-- 2. Розетка -->
-  <div class="card" id="sockCard" hidden>
-    <div class="row">
-      <span class="h">🔌 Розетка</span>
-      <span class="sock-state"><b id="sockText">—</b><br><span class="num" id="sockPower"></span></span>
-    </div>
-    <div class="energy" id="energy" hidden>
-      <div><div class="sub">Сегодня</div><div class="v num" id="eDay">—</div></div>
-      <div><div class="sub">За месяц</div><div class="v num" id="eMonth">—</div></div>
-    </div>
-    <button class="btn" id="sockBtn" hidden>—</button>
-    <div class="auto" id="autoRow" hidden>
-      <div class="txt">
-        <div class="t">Авто</div>
-        <div class="sub" id="autoText"></div>
+<main>
+  <!-- ======================= ГЛАВНАЯ ======================= -->
+  <section id="tab-home">
+    <div class="card hero" id="hero">
+      <div class="src"><i></i><span id="srcText">Нет данных</span></div>
+      <div class="big" id="stText">Откройте «📊 Панель» в чате бота</div>
+      <div class="since" id="stSince"></div>
+      <div id="batBlock" hidden>
+        <div class="socrow"><span class="p num" id="soc">—</span><span class="k num" id="kwh"></span></div>
+        <div class="meter"><div id="socBar"></div><span class="res" id="resMark"></span></div>
+        <div class="line2" id="line2"></div>
       </div>
-      <div class="sw" id="autoSw"></div>
     </div>
-  </div>
 
-  <!-- 3. График Ясно -->
-  <div class="card" id="schedCard" hidden>
-    <div class="row" id="schedHead">
-      <span class="h">📅 График · группа <span id="grp"></span></span>
-      <span class="chev" id="grpToggle" hidden>Сменить ›</span>
+    <div class="tiles" id="tiles" hidden>
+      <div class="tile"><div class="l">Нагрузка</div><div class="v num" id="tLoad">—</div><div class="s" id="tLoadS"></div></div>
+      <div class="tile"><div class="l" id="tAutoL">Автономность</div><div class="v num" id="tAuto">—</div><div class="s" id="tAutoS"></div></div>
+      <div class="tile"><div class="l" id="tTimerL">График</div><div class="v num" id="tTimer">—</div><div class="s" id="tTimerS"></div></div>
+      <div class="tile"><div class="l">После отключения</div><div class="v num" id="tAfter">—</div><div class="s" id="tAfterS"></div></div>
     </div>
-    <div class="banner" id="schedBanner" hidden></div>
-    <div class="next" id="next" hidden></div>
-    <div id="days"></div>
-    <div class="chips" id="chips" hidden></div>
-  </div>
 
-  <!-- 4. Свет за сутки -->
-  <div class="card hist" id="histCard" hidden>
-    <div class="row"><span class="h">Свет за 24 часа</span><span class="sub" id="histSum"></span></div>
-    <div class="tl" id="hist"></div>
-    <div class="axis" id="histAxis"></div>
-    <div class="legend"><span><i style="background:var(--ok)"></i>был</span><span><i style="background:var(--bad)"></i>не было</span><span><i style="background:var(--unk)"></i>нет данных</span></div>
-  </div>
+    <div class="card flow" id="flowCard" hidden>
+      <h3>Потоки энергии</h3>
+      <svg viewBox="0 0 340 112" id="flowSvg"></svg>
+    </div>
 
-  <!-- 5. Статистика отключений -->
-  <div class="card" id="statCard" hidden>
-    <div class="row">
-      <span class="h">📊 Отключения</span>
-      <div class="seg2" id="statTabs"><button data-n="7" class="cur">7 дней</button><button data-n="30">30 дней</button></div>
+    <div class="card" id="scoreCard" hidden>
+      <h3>Energy Score · готовность к отключению</h3>
+      <div class="score">
+        <div class="ring"><svg width="92" height="92" viewBox="0 0 92 92">
+          <circle cx="46" cy="46" r="40" stroke="#2a2a2e" stroke-width="8" fill="none"/>
+          <circle id="ringArc" cx="46" cy="46" r="40" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="251.3" style="transition: stroke-dashoffset .8s"/>
+        </svg><div class="rn"><b class="num" id="scoreN">—</b><span>из 100</span></div></div>
+        <div><div style="font-size:18px;font-weight:700" id="scoreT">—</div><div class="hint" id="scoreS"></div></div>
+      </div>
+      <ul class="reasons" id="reasons"></ul>
     </div>
-    <div class="sgrid">
-      <div><div class="sub">Без света</div><div class="v num" id="stOff">—</div></div>
-      <div><div class="sub">Отключений</div><div class="v num" id="stCnt">—</div></div>
-      <div><div class="sub">Самое долгое</div><div class="v num" id="stMax">—</div></div>
-    </div>
-    <div class="bars" id="bars"></div>
-    <div class="axis"><span id="barsFrom"></span><span>сегодня</span></div>
-    <div class="dayinfo" id="dayInfo">Нажмите на столбик, чтобы увидеть день</div>
-  </div>
 
-  <!-- 6. Батарея подробно -->
-  <div class="card" id="batCard" hidden>
-    <div class="row"><span class="h">🔋 Батарея Venus E</span><span class="sub" id="batMode"></span></div>
-    <div class="kv">
-      <div><div class="sub">Температура</div><div class="v num" id="temp">—</div></div>
-      <div><div class="sub">Напряжение сети</div><div class="v num" id="volt">—</div></div>
-      <div><div class="sub">В сеть (on-grid)</div><div class="v num" id="ongrid">—</div></div>
-      <div><div class="sub">Резерв (off-grid)</div><div class="v num" id="offgrid">—</div></div>
+    <div class="card" id="detCard" hidden>
+      <h3>Батарея и сеть</h3>
+      <div class="kv">
+        <div><div class="hint">Температура</div><div class="v num" id="dTemp">—</div></div>
+        <div><div class="hint">Напряжение сети</div><div class="v num" id="dVolt">—</div></div>
+        <div><div class="hint">On-grid (сеть)</div><div class="v num" id="dOn">—</div></div>
+        <div><div class="hint">Off-grid (резервный выход)</div><div class="v num" id="dOff">—</div></div>
+        <div><div class="hint">Режим</div><div class="v" id="dMode">—</div></div>
+        <div><div class="hint">Розетка</div><div class="v" id="dSock">—</div></div>
+      </div>
     </div>
-  </div>
+  </section>
+
+  <!-- ======================= ГРАФИКИ ======================= -->
+  <section id="tab-sched" hidden>
+    <div class="card" id="schedCard">
+      <div class="row"><h3>График Ясно · группа <b id="grp">—</b></h3><button class="link" id="grpToggle" hidden>Сменить</button></div>
+      <div class="chips" id="chips" hidden></div>
+      <div class="banner" id="schedBanner" hidden></div>
+      <div class="next" id="next" hidden></div>
+      <div id="days"></div>
+      <div class="legend"><span><i class="y"></i>свет по графику</span><span><i class="n"></i>отключение</span><span><i style="background:var(--bat)"></i>возможно</span><span><i class="u"></i>нет данных</span></div>
+    </div>
+
+    <div class="card" id="pfCard" hidden>
+      <h3>Сегодня: план и факт</h3>
+      <div class="drow"><span>План</span><div class="tl" id="pfPlan"></div></div>
+      <div class="drow"><span>Факт</span><div class="tl" id="pfFact"></div></div>
+      <div class="axis daxis"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+      <div class="grid3">
+        <div><div class="hint">Соблюдение</div><div class="v num" id="pfPct">—</div></div>
+        <div><div class="hint">Внеплановые</div><div class="v num" id="pfUnpl">—</div></div>
+        <div><div class="hint">Свет сверх плана</div><div class="v num" id="pfExtra">—</div></div>
+      </div>
+      <div class="hint" style="margin-top:8px" id="pfNote"></div>
+    </div>
+
+    <div class="card" id="histCard" hidden>
+      <div class="row"><h3>Свет за 24 часа</h3><span class="hint" id="histSum"></span></div>
+      <div class="tl" id="hist" style="margin-top:12px;height:22px"></div>
+      <div class="axis" id="histAxis"></div>
+      <div class="legend"><span><i class="y"></i>был</span><span><i class="n"></i>не было</span><span><i class="u"></i>нет данных</span></div>
+    </div>
+  </section>
+
+  <!-- ======================= АНАЛИТИКА ======================= -->
+  <section id="tab-an" hidden>
+    <div class="card" id="fcCard">
+      <div class="row"><h3>Прогноз заряда</h3>
+        <div class="seg2" id="fcScn"><button data-s="opt">Лучший</button><button data-s="real" class="cur">Реальный</button><button data-s="pess">Худший</button></div></div>
+      <div class="chart" id="fcChart"></div>
+      <div class="legend"><span><i style="background:var(--text)"></i>факт</span><span><i style="background:var(--chg)"></i>прогноз (пунктир)</span><span><i style="background:color-mix(in srgb,var(--bad) 35%,transparent)"></i>отключения по графику</span></div>
+      <div class="grid3" id="fcNums">
+        <div><div class="hint">Мин. заряд за 48 ч</div><div class="v num" id="fMin">—</div></div>
+        <div><div class="hint">Критический заряд</div><div class="v num" id="fCrit">—</div></div>
+        <div><div class="hint">Дефицит энергии</div><div class="v num" id="fDef">—</div></div>
+      </div>
+      <div class="hint" style="margin-top:10px" id="fcNote"></div>
+    </div>
+
+    <div class="card" id="loadCard" hidden>
+      <div class="row"><h3>Нагрузка от батареи · 24 ч</h3><span class="hint" id="loadSum"></span></div>
+      <div class="chart" id="loadChart"></div>
+      <div class="hint" style="margin-top:6px">Видна только при работе от батареи: при свете нагрузка идёт мимо её счётчика. Это мощность резервного выхода, а не всё потребление квартиры.</div>
+    </div>
+
+    <div class="card" id="voltCard" hidden>
+      <div class="row"><h3>Напряжение за 24 часа</h3><span class="hint" id="voltSum"></span></div>
+      <div class="chart" id="voltChart"></div>
+    </div>
+
+    <div class="card" id="statCard" hidden>
+      <div class="row"><h3>Отключения</h3><div class="seg2" id="statTabs"><button data-n="7" class="cur">7 дней</button><button data-n="30">30 дней</button></div></div>
+      <div class="grid3">
+        <div><div class="hint">Без света</div><div class="v num" id="stOff">—</div></div>
+        <div><div class="hint">Отключений</div><div class="v num" id="stCnt">—</div></div>
+        <div><div class="hint">Самое долгое</div><div class="v num" id="stMax">—</div></div>
+      </div>
+      <div class="grid3" style="margin-top:8px">
+        <div><div class="hint">Доступность сети</div><div class="v num" id="stAvail">—</div></div>
+        <div><div class="hint">В среднем</div><div class="v num" id="stAvg">—</div></div>
+        <div><div class="hint">Дней без света</div><div class="v num" id="stDays">—</div></div>
+      </div>
+      <div class="bars" id="bars"></div>
+      <div class="axis"><span id="barsFrom"></span><span>сегодня</span></div>
+      <div class="dayinfo" id="dayInfo">Нажмите на столбик, чтобы увидеть день</div>
+    </div>
+  </section>
+
+  <!-- ======================= УПРАВЛЕНИЕ ======================= -->
+  <section id="tab-ctl" hidden>
+    <div class="card" id="sockCard" hidden>
+      <div class="row"><h3>Розетка</h3><span class="num" id="sockState">—</span></div>
+      <div class="kv">
+        <div><div class="hint">Мощность</div><div class="v num" id="sockW">—</div></div>
+        <div><div class="hint">Напряжение</div><div class="v num" id="sockV">—</div></div>
+        <div><div class="hint">Сегодня</div><div class="v num" id="eDay">—</div></div>
+        <div><div class="hint">За месяц</div><div class="v num" id="eMonth">—</div></div>
+      </div>
+      <button class="btn" id="sockBtn" style="margin-top:14px" hidden>—</button>
+      <div class="toggle" id="autoRow" hidden>
+        <div class="txt"><b>Авто</b><div class="hint" id="autoText"></div></div>
+        <div class="sw" id="autoSw"></div>
+      </div>
+      <div class="hint" style="margin-top:12px">На батарее розетка включается только вручную. Команда уходит через бота — приложение закроется и откроется с подтверждением.</div>
+    </div>
+
+    <div class="card">
+      <h3>Настройки прогноза</h3>
+      <div style="margin-top:6px">
+        <div class="set"><div>Минимальный резерв<div class="hint">ниже батарею не разряжаем в расчётах</div></div>
+          <div class="step"><button data-k="reserve" data-d="-5">−</button><span class="num" id="vReserve">—</span><button data-k="reserve" data-d="5">+</button></div></div>
+        <div class="set"><div>Мощность зарядки<div class="hint">как в приложении Marstek</div></div>
+          <div class="step"><button data-k="chargeW" data-d="-100">−</button><span class="num" id="vChargeW">—</span><button data-k="chargeW" data-d="100">+</button></div></div>
+        <div class="set"><div>Обычная нагрузка<div class="hint">для прогноза, пока нет истории от батареи</div></div>
+          <div class="step"><button data-k="defLoad" data-d="-25">−</button><span class="num" id="vDefLoad">—</span><button data-k="defLoad" data-d="25">+</button></div></div>
+        <div class="set"><div>Макс. нагрузка<div class="hint">предел резервного выхода</div></div>
+          <div class="step"><button data-k="maxW" data-d="-100">−</button><span class="num" id="vMaxW">—</span><button data-k="maxW" data-d="100">+</button></div></div>
+      </div>
+      <div class="hint" style="margin-top:6px">Сохраняется в вашем аккаунте Telegram.</div>
+    </div>
+
+    <div class="card" id="batInfo" hidden>
+      <h3>Батарея Venus E</h3>
+      <div class="kv">
+        <div><div class="hint">Режим</div><div class="v" id="cMode">—</div></div>
+        <div><div class="hint">Ёмкость</div><div class="v num" id="cCap">—</div></div>
+      </div>
+      <div class="hint" style="margin-top:10px">Режим батареи меняется в приложении Marstek.</div>
+    </div>
+  </section>
+
+  <!-- ======================= AI ======================= -->
+  <section id="tab-ai" hidden>
+    <div class="card">
+      <h3>Энергоменеджер</h3>
+      <div class="hint" style="margin-top:4px">Выводы по реальным данным платы. Все цифры считаются алгоритмами, ничего не выдумывается.</div>
+      <div id="insights" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h3>Калькулятор нагрузки</h3>
+      <div class="hint" style="margin-top:4px">Сколько продержится батарея, если добавить прибор.</div>
+      <div class="chips" id="appl" style="grid-template-columns:repeat(3,1fr)"></div>
+      <div class="dayinfo" id="calcOut">Выберите приборы</div>
+    </div>
+    <div class="foot">Ответы языковой модели на вопросы появятся после подключения ключа Claude API.</div>
+  </section>
 
   <div class="foot" id="foot"></div>
-  <button class="btn" id="refreshInline" hidden>🔄 Обновить</button>
+</main>
+
+<nav id="nav">
+  <button data-t="home" class="cur"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Главная</button>
+  <button data-t="sched"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Графики</button>
+  <button data-t="an"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Аналитика</button>
+  <button data-t="ctl"><svg viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>Управление</button>
+  <button data-t="ai"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>AI</button>
+</nav>
 
 <script>
+"use strict";
 const tg = window.Telegram?.WebApp;
 tg?.ready(); tg?.expand();
+try { tg?.setHeaderColor?.("#000000"); tg?.setBackgroundColor?.("#000000"); tg?.setBottomBarColor?.("#121214"); tg?.disableVerticalSwipes?.(); } catch {}
+
 const $ = id => document.getElementById(id);
-let p = new URLSearchParams(location.search);   // данные: сначала из ссылки кнопки, потом живые из gist
-const num = k => p.has(k) ? Number(p.get(k)) : null;
-const W = v => v == null ? "—" : `${Math.round(v)} Вт`;
-const hm = ts => new Date(ts * 1000).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
-const dm = ts => new Date(ts * 1000).toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" });
-const mm = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-const dur = s => { s = Math.max(0, s); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
-  return d ? `${d} д ${h} ч` : h ? `${h} ч ${m} мин` : `${m} мин`; };
 const el = (tag, cls, style) => { const e = document.createElement(tag); if (cls) e.className = cls; if (style) e.style.cssText = style; return e; };
-const localDate = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+let p = new URLSearchParams(location.search);   // данные: из ссылки кнопки, затем живые из gist
+const num = k => p.has(k) && p.get(k) !== "" ? Number(p.get(k)) : null;
+const W = v => v == null || isNaN(v) ? "—" : Math.abs(v) >= 1000 ? `${(v / 1000).toFixed(2)} кВт` : `${Math.round(v)} Вт`;
+const KWH = wh => wh == null ? "—" : `${(wh / 1000).toFixed(wh < 10000 ? 2 : 1)} кВт·ч`;
+const dur = s => { s = Math.max(0, Math.round(s)); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return d ? `${d} д ${h} ч` : h ? `${h} ч ${m} мин` : `${m} мин`; };
+const durS = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h >= 48 ? `${Math.floor(h / 24)} д ${h % 24} ч` : h ? `${h} ч ${m} м` : `${m} мин`; };
+const mm = m => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const nowS = () => Date.now() / 1000;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------- время — всегда Europe/Kyiv
+const TZ = "Europe/Kyiv";
+const fmtHM = new Intl.DateTimeFormat("ru-RU", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+const fmtDM = new Intl.DateTimeFormat("ru-RU", { timeZone: TZ, day: "2-digit", month: "2-digit" });
+const fmtParts = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+const hm = ts => fmtHM.format(ts * 1000);
+const dm = ts => fmtDM.format(ts * 1000);
+function kyiv(ts) {   // { date: "YYYY-MM-DD", min: минуты от полуночи }
+  const o = {}; for (const x of fmtParts.formatToParts(ts * 1000)) o[x.type] = x.value;
+  return { date: `${o.year}-${o.month}-${o.day}`, min: (Number(o.hour) % 24) * 60 + Number(o.minute) };
+}
+function midnight(date) {   // эпоха полуночи этого дня по Киеву
+  const [y, m, d] = date.split("-").map(Number), guess = Date.UTC(y, m - 1, d) / 1000;
+  const k = kyiv(guess), off = ((Date.UTC(...k.date.split("-").map((v, i) => i === 1 ? v - 1 : +v)) / 1000 + k.min * 60) - guess);
+  return guess - off;
+}
+const whenStr = ts => { const k = kyiv(ts), t = kyiv(nowS()); return hm(ts) + (k.date !== t.date ? ` ${dm(ts)}` : ""); };
+
+// ---------- настройки пользователя (Telegram CloudStorage, запасной вариант — localStorage)
+const SET_DEF = { reserve: 10, chargeW: 800, maxW: 2500, defLoad: 150 };
+const SET_LIM = { reserve: [0, 50], chargeW: [100, 2500], maxW: [300, 5000], defLoad: [20, 2000] };
+let S = { ...SET_DEF };
+const cs = tg?.CloudStorage && tg.platform !== "unknown" ? tg.CloudStorage : null;
+function loadSettings() {
+  try { Object.assign(S, JSON.parse(localStorage.getItem("mset") || "{}")); } catch {}
+  cs?.getItem("mset", (e, v) => { if (!e && v) { try { Object.assign(S, JSON.parse(v)); render(); } catch {} } });
+}
+function saveSettings() {
+  const v = JSON.stringify(S);
+  try { localStorage.setItem("mset", v); } catch {}
+  cs?.setItem("mset", v);
+}
+
 // Команды боту работают только в приложении, открытом кнопкой клавиатуры «📊 Панель».
 const canSend = p.get("kb") === "1" && !!tg && tg.platform !== "unknown";
-
 function send(obj) {
   tg?.HapticFeedback?.impactOccurred("medium");
-  tg.sendData(JSON.stringify(obj));   // приложение закроется, бот выполнит команду и пришлёт свежие данные
+  tg.sendData(JSON.stringify(obj));   // приложение закроется, бот выполнит и пришлёт подтверждение
+}
+const haptic = () => tg?.HapticFeedback?.selectionChanged();
+
+// ================================================================ данные
+let tele = [];   // [{t, soc, g, ofg, ong, v}] по 5 минут за 48 ч
+function parseTele(txt) {
+  if (!txt || txt[0] !== "T") return [];
+  const nl = txt.indexOf("\n"), first = Number(txt.slice(1, nl));
+  return txt.slice(nl + 1).split(",").map((it, i) => {
+    if (!it) return null;
+    const [soc, g, ofg, ong, v] = it.split(".");
+    return { t: (first + i) * 300, soc: Number(soc), g, ofg: Number(ofg), ong: Number(ong), v: Number(v) || null };
+  }).filter(Boolean);
 }
 
-// ---------- 1. главное
-function renderHero(now) {
-  const g = p.get("g"), gs = num("gs");
-  const onBat = g === "0" && p.get("b") === "1" && num("ofg") > 30;   // дом питается от батареи
-  $("hero").className = "card hero " + (g === "1" ? "on" : onBat ? "onbat" : g === "0" ? "off" : "");
-  $("stIcon").textContent = g === "1" ? "💡" : onBat ? "🔋" : g === "0" ? "🔌" : "❔";
-  $("stText").textContent = g === "1" ? "Свет есть" : onBat ? "Работаем от батареи" : g === "0" ? "Света нет" : "Свет: неизвестно";
-  const since = gs && g !== "u" ? `уже ${dur(now - gs)} · с ${hm(gs)}${dm(gs) !== dm(now) ? " " + dm(gs) : ""}` : "";
-  $("stSince").textContent = onBat ? `В сети света нет · ${since}` : since;
-  if (p.get("b") === "1") {
-    const soc = num("soc"), cap = num("cap");
-    $("batRow").hidden = false;
-    $("soc").textContent = `${soc}%`;
-    $("socBar").style.width = `${Math.max(0, Math.min(100, soc))}%`;
-    $("socBar").style.background = soc < 20 ? "var(--bad)" : soc < 40 ? "var(--warn)" : "var(--ok)";
-    $("kwh").textContent = cap ? `${(cap * soc / 100 / 1000).toFixed(1)} кВт·ч` : "";
-    // Автономность: запас энергии / текущая нагрузка на резервном выходе
-    const load = num("ofg");
-    const rt = $("runtime");
-    const chg = -(num("ong") ?? 0);   // зарядка от сети приходит со знаком минус
-    if (cap && chg > 50 && soc < 100) {
-      // недостающая энергия / мощность зарядки (≈92% доходит до батареи; в конце зарядка замедляется)
-      const hrs = cap * (100 - soc) / 100 / (chg * 0.92);
-      rt.hidden = false;
-      rt.innerHTML = `⚡ Заряжается ${W(chg)} · до 100% примерно <b>${dur(hrs * 3600)}</b>` +
-        `<span class="sub"> (к ${hm(Date.now() / 1000 + hrs * 3600)})</span>`;
-      return;
-    }
-    if (cap && soc >= 100 && g === "1") { rt.hidden = false; rt.innerHTML = "✅ Батарея заряжена полностью"; return; }
-    rt.hidden = !(cap && load != null && (g === "0" || load > 5));
-    if (!rt.hidden) {
-      if (load > 5) {
-        const hrs = cap * soc / 100 / load;
-        rt.innerHTML = `⏱ Хватит примерно на <b>${hrs > 99 ? "99+ ч" : dur(hrs * 3600)}</b> · нагрузка ${W(load)}`;
-      } else rt.innerHTML = "⏱ Нагрузки на батарею нет — заряд не расходуется";
-    }
-  }
-}
-
-// ---------- 2. розетка
-function renderSocket() {
-  if (!p.has("sk")) return;
-  $("sockCard").hidden = false;
-  const sk = p.get("sk"), au = p.get("au") === "1";
-  const noPower = sk === "u" && p.get("g") === "0";   // света нет — розетка обесточена
-  $("sockText").textContent = sk === "1" ? "Включена" : sk === "0" ? "Выключена" : noPower ? "Без питания" : "Недоступна";
-  $("sockPower").textContent = sk === "1" && p.has("sp") ? W(num("sp")) : "";
-  const kwh = v => v == null ? "—" : v < 10 ? `${v.toFixed(2)} кВт·ч` : `${v.toFixed(1)} кВт·ч`;
-  $("energy").hidden = !(p.has("ed") || p.has("em"));
-  $("eDay").textContent = kwh(num("ed"));
-  $("eMonth").textContent = kwh(num("em"));
-  const btn = $("sockBtn");
-  btn.hidden = !canSend;
-  btn.disabled = sk === "u";
-  btn.textContent = sk === "u" ? (noPower ? "Нет питания — ждём свет" : "Розетка не отвечает") : sk === "1" ? "⭘  Выключить" : "⏻  Включить";
-  btn.className = "btn" + (sk === "1" ? " ghost" : "");
-  if (p.has("au")) {
-    $("autoRow").hidden = false;
-    $("autoRow").classList.toggle("locked", !canSend);
-    $("autoSw").className = "sw" + (au ? " on" : "");
-    $("autoText").textContent = au ? "Включится сама через минуту после возвращения света"
-                                   : "После отключения света включается только вручную";
-  }
-}
-$("sockBtn").onclick = () => send({ a: "sock", on: p.get("sk") === "1" ? 0 : 1 });
-$("autoRow").onclick = () => { if (canSend) send({ a: "auto", on: p.get("au") === "1" ? 0 : 1 }); };
-
-// ---------- 3. график Ясно: y0/y1 = статус~дата~0-90,240-630p
 const ST = { W: ["warn", "Ожидается график"], E: ["bad", "⚠️ Экстренные отключения — график не действует"], X: ["warn", "Статус графика неизвестен"] };
-function parseDay(v) {
+function parseDay(v) {   // y0/y1 = статус~дата~0-90,240-630p
   if (!v) return null;
   const [st, date, outs] = v.split("~");
   const blocks = (outs || "").split(",").filter(Boolean).map(b => {
     const pos = b.endsWith("p"); const [s, e] = b.replace("p", "").split("-").map(Number);
     return { s, e, pos };
   });
-  return { st, date, blocks };
+  return { st, date, blocks, t0: midnight(date) };
+}
+function parseHist() {   // h = y1440,n300,y120 (состояние + минут назад) → интервалы [{s,e,st}] в эпохе
+  if (!p.has("h")) return [];
+  const ts = num("ts");
+  const ev = p.get("h").split(",").map(x => ({ s: x[0], ago: Number(x.slice(1)) })).filter(e => !isNaN(e.ago));
+  if (!ev.length) return [];
+  if (ev[0].ago < 1440) ev.unshift({ s: "u", ago: 1440 });
+  return ev.map((e, i) => ({ st: e.s, s: ts - e.ago * 60, e: i + 1 < ev.length ? ts - ev[i + 1].ago * 60 : nowS() }));
 }
 
-function renderSchedule() {
-  if (!p.has("gr")) return;
-  $("schedCard").hidden = false;
-  const gr = p.get("gr");
+// Модель текущего состояния: всё, что показываем, считается здесь из реальных показаний.
+function model() {
+  const M = { has: p.has("ts") };
+  if (!M.has) return M;
+  M.ts = num("ts"); M.age = nowS() - M.ts; M.stale = M.age > 600;
+  M.g = p.get("g") || "u"; M.gs = num("gs");
+  M.bat = p.get("b") === "1";
+  M.soc = num("soc"); M.cap = num("cap") || 5120;
+  M.rw = num("rw");
+  M.E = M.rw != null && M.rw > 0 ? M.rw : M.cap * (M.soc ?? 0) / 100;   // энергия в батарее, Вт·ч
+  M.Er = M.cap * S.reserve / 100;                                           // резерв
+  M.temp = num("t"); M.ong = num("ong"); M.ofg = num("ofg"); M.mode = p.get("m");
+  // При свете (UPS) нагрузка идёт мимо счётчика батареи — off-grid показывает 0. Нагрузку знаем только от батареи.
+  M.loadKnown = M.g === "0" && M.ofg != null;
+  M.load = M.loadKnown ? Math.max(0, M.ofg) : null;
+  M.chg = M.ong != null && M.ong < -50 ? -M.ong : 0;
+  M.charging = M.bat && M.chg > 0;
+  M.sk = p.get("sk"); M.au = p.get("au") === "1"; M.sp = num("sp"); M.v = num("v");
+  // средняя нагрузка — только по периодам работы от батареи
+  const bt = batTele();
+  const recent = bt.filter(x => x.t > nowS() - 3 * 3600);
+  M.avg3 = recent.length >= 3 ? recent.reduce((a, x) => a + x.ofg, 0) / recent.length : null;
+  M.avgBat = bt.length >= 3 ? bt.reduce((a, x) => a + x.ofg, 0) / bt.length : null;
+  M.avg24 = M.avgBat;
+  M.peak24 = bt.length ? Math.max(...bt.map(x => x.ofg)) : null;
+  M.typLoad = M.loadKnown ? (M.avg3 != null ? (M.avg3 + M.load) / 2 : M.load) : (M.avgBat ?? S.defLoad);
+  M.typFromHist = M.loadKnown || M.avgBat != null;
+  M.critical = M.bat && M.g === "0" && M.soc != null && M.soc <= S.reserve + 10;
+  // состояние для цвета: серый — нет данных, красный — критично, синий — зарядка, зелёный — сеть, оранжевый — батарея
+  M.state = M.stale || M.g === "u" ? "unk" : M.critical ? "bad" : M.charging ? "chg" : M.g === "1" ? "grid" : "bat";
+  // графики
+  M.days = [parseDay(p.get("y0")), parseDay(p.get("y1"))].filter(Boolean);
+  M.hist = parseHist();
+  return M;
+}
+
+function batTele() { return tele.filter(x => x.g === "0" && x.ofg >= 0); }
+
+// ================================================================ график отключений как функция времени
+// Возвращает плановые отключения [{s,e,pos}] в эпохе и до какого момента график известен.
+function plannedOutages(M) {
+  const out = []; let known = 0;
+  for (const d of M.days) {
+    if (d.st !== "A") continue;
+    known = Math.max(known, d.t0 + 86400);
+    for (const b of d.blocks) out.push({ s: d.t0 + b.s * 60, e: d.t0 + b.e * 60, pos: b.pos });
+  }
+  out.sort((a, b) => a.s - b.s);
+  // склеить соседние блоки (23:00–24:00 + 00:00–02:00)
+  const m = [];
+  for (const b of out) { const l = m[m.length - 1]; if (l && b.s <= l.e && b.pos === l.pos) l.e = Math.max(l.e, b.e); else m.push({ ...b }); }
+  return { list: m, known };
+}
+
+function nextEvents(M) {
+  const t = nowS(), P = plannedOutages(M);
+  const cur = P.list.find(b => b.s <= t && t < b.e && !b.pos);
+  const nxt = P.list.find(b => b.s > t && !b.pos);
+  return { P, cur, nxt };
+}
+
+// ================================================================ прогноз
+const SCN = {
+  opt:  { k: 0.85, eff: 0.95, possible: false, unplannedH: 1 },
+  real: { k: 1.0,  eff: 0.90, possible: true,  unplannedH: 2 },
+  pess: { k: 1.3,  eff: 0.85, possible: true,  unplannedH: 4 },
+};
+function loadProfile(M) {   // средняя нагрузка по часам суток из телеметрии
+  const sum = new Array(24).fill(0), n = new Array(24).fill(0);
+  for (const x of batTele()) { const h = Math.floor(kyiv(x.t).min / 60); sum[h] += x.ofg; n[h]++; }
+  const base = M.typLoad;
+  return sum.map((s, h) => n[h] >= 2 ? (s / n[h]) * 0.5 + base * 0.5 : base);
+}
+function simulate(M, scn) {
+  const c = SCN[scn], t0 = nowS(), step = 600, H = 48 * 3600;
+  const prof = loadProfile(M), { P, cur } = nextEvents(M);
+  // внеплановое отключение сейчас: считаем, что продлится типичное время
+  const avgOut = avgOutageSec(M);
+  const unplannedEnd = M.g === "0" && !cur ? Math.max(t0 + 600, (M.gs || t0) + (avgOut || c.unplannedH * 3600) * (scn === "pess" ? 2 : scn === "opt" ? 0.6 : 1)) : 0;
+  const offAt = t => {
+    if (M.g === "0" && cur && t < cur.e) return true;
+    if (unplannedEnd && t < unplannedEnd) return true;
+    return P.list.some(b => t >= b.s && t < b.e && (!b.pos || c.possible));
+  };
+  let E = M.E, tCrit = null, deficit = 0, minSoc = 100, minT = t0;
+  const pts = [{ t: t0, soc: E / M.cap * 100 }];
+  const chgW = Math.min(S.chargeW, M.charging ? Math.max(M.chg, S.chargeW * 0.5) : S.chargeW);
+  for (let t = t0; t < t0 + H; t += step) {
+    const load = prof[Math.floor(kyiv(t).min / 60)] * c.k, dt = step / 3600;
+    if (offAt(t)) {
+      const need = load / c.eff * dt;
+      if (E - need <= M.Er) { deficit += need - Math.max(0, E - M.Er); E = Math.min(E, M.Er); if (!tCrit) tCrit = t; }
+      else E -= need;
+    } else E = Math.min(M.cap, E + chgW * 0.92 * dt);
+    const soc = E / M.cap * 100;
+    if (soc < minSoc) { minSoc = soc; minT = t + step; }
+    pts.push({ t: t + step, soc });
+  }
+  return { pts, tCrit, deficit, minSoc, minT, offAt };
+}
+function avgOutageSec(M) {
+  const st = (p.get("st") || "").split(",").map(x => x ? x.split(".").map(Number) : [0, 0, 0]);
+  let m = 0, c = 0; for (const [a, b] of st) { m += a; c += b; }
+  return c ? m / c * 60 : null;
+}
+// Автономность сейчас: энергия выше резерва × КПД / нагрузка
+function autonomy(M, load, eff = 0.9) { return load > 5 ? Math.max(0, (M.E - M.Er) * eff / load * 3600) : null; }
+
+// ================================================================ Energy Score
+function energyScore(M, F, ev) {
+  if (!M.bat || M.stale || M.soc == null) return null;
+  let s = 100; const R = [];
+  const pen = (v, why, tip) => { v = Math.round(v); if (v > 0) { s -= v; R.push({ v, why, tip }); } };
+  pen((100 - M.soc) * 0.35, `Заряд ${M.soc}%`, M.g === "1" ? "Батарея подзаряжается от сети" : "Снизьте нагрузку, чтобы растянуть заряд");
+  if (F.real.deficit > 1) pen(30, `По реальному сценарию энергии не хватит${F.real.tCrit ? " к " + whenStr(F.real.tCrit) : ""}`,
+    `Дефицит ~${KWH(F.real.deficit)}. Снизьте нагрузку или зарядите батарею заранее`);
+  else if (F.pess.deficit > 1) pen(12, "В худшем сценарии энергии может не хватить", "Во время отключения держите нагрузку ниже обычной");
+  if (ev.nxt && M.g === "1" && M.soc < 100) {
+    const toFull = M.cap * (100 - M.soc) / 100 / (Math.max(M.chg, 1) * 0.92) * 3600;
+    if (!M.charging || toFull > ev.nxt.s - nowS())
+      pen(12, "Батарея не успеет зарядиться до отключения", `Отключение в ${whenStr(ev.nxt.s)}. ${M.charging ? "До полной " + dur(toFull) : "Сейчас батарея не заряжается"}`);
+  }
+  if (M.g === "0" && M.soc <= S.reserve + 10) pen(20, "Заряд близок к минимальному резерву", "Оставьте только самое нужное");
+  if (M.loadKnown && M.avgBat && M.load > 100 && M.load > M.avgBat * 1.6) pen(8, `Нагрузка ${W(M.load)} выше обычной (${W(M.avg24)})`, "Проверьте, какие приборы включены");
+  if (M.loadKnown && M.load > S.maxW * 0.8) pen(15, `Нагрузка близка к пределу ${W(S.maxW)}`, "Риск перегрузки выхода — отключите мощные приборы");
+  const st = (p.get("st") || "").split(",").slice(-7).map(x => x ? Number(x.split(".")[1]) : 0);
+  const n7 = st.reduce((a, b) => a + b, 0);
+  if (n7) pen(Math.min(10, n7), `${n7} отключ. за 7 дней`, "Сеть нестабильна — держите батарею заряженной");
+  if (M.temp != null && (M.temp > 45 || M.temp < 0)) pen(10, `Температура батареи ${M.temp.toFixed(1)} °C`, "Обеспечьте нормальные условия");
+  return { s: clamp(s, 0, 100), R: R.sort((a, b) => b.v - a.v) };
+}
+
+// ================================================================ отрисовка: главная
+const SC = { unk: "var(--unk)", bad: "var(--bad)", chg: "var(--chg)", grid: "var(--grid)", bat: "var(--bat)" };
+function renderHome(M, F, ev) {
+  const hero = $("hero");
+  hero.style.setProperty("--sc", SC[M.state] || SC.unk);
+  const srcText = { unk: M.stale ? "Данные устарели" : "Нет данных", bad: "Критический заряд", chg: "Сеть · зарядка", grid: "Сеть", bat: "Батарея" }[M.state];
+  $("srcText").textContent = srcText;
+  $("stText").textContent = M.g === "1" ? "Свет есть" : M.g === "0" ? (M.bat ? "Работаем от батареи" : "Света нет") : "Состояние неизвестно";
+  $("stSince").textContent = M.gs && M.g !== "u" ? `уже ${dur(nowS() - M.gs)} · с ${whenStr(M.gs)}` : "";
+
+  if (M.bat && M.soc != null) {
+    $("batBlock").hidden = false;
+    $("soc").innerHTML = `${M.soc}<small>%</small>`;
+    $("kwh").textContent = `${KWH(M.E)} из ${KWH(M.cap)}`;
+    $("socBar").style.width = `${clamp(M.soc, 0, 100)}%`;
+    $("resMark").style.left = `${S.reserve}%`;
+    let l2;
+    if (M.charging) {
+      const hrs = M.soc < 100 ? M.cap * (100 - M.soc) / 100 / (M.chg * 0.92) : 0;
+      l2 = `⚡ Заряжается <b>${W(M.chg)}</b>` + (hrs ? ` · до 100% <b>${dur(hrs * 3600)}</b> (к ${hm(nowS() + hrs * 3600)})` : "");
+    } else if (M.g === "1" && M.soc >= 100) l2 = "✅ Батарея заряжена полностью";
+    else if (M.g === "1") l2 = "Свет есть, батарея не заряжается";
+    else l2 = `Резерв ${S.reserve}% — отметка на шкале`;
+    $("line2").innerHTML = l2;
+  }
+
+  // плитки
+  $("tiles").hidden = !M.bat;
+  if (M.bat) {
+    if (M.loadKnown) {
+      $("tLoad").textContent = W(M.load);
+      $("tLoadS").textContent = M.avgBat != null ? `средняя ${W(M.avgBat)} · пик ${W(M.peak24)}` : "средняя — по мере накопления";
+    } else {
+      $("tLoad").textContent = "—";
+      $("tLoadS").textContent = `при свете не измеряется · от батареи ${M.avgBat != null ? "обычно " + W(M.avgBat) : "ещё не было"}`;
+    }
+    const a = autonomy(M, M.typLoad), aLo = autonomy(M, M.typLoad * 1.3, 0.85);
+    $("tAutoL").textContent = M.g === "0" ? "Хватит на" : "Автономность";
+    $("tAuto").textContent = a == null ? "∞" : durS(a);
+    $("tAutoS").textContent = a == null ? "нагрузки нет" : `при ${W(M.typLoad)}${M.typFromHist ? "" : " (из настроек)"} · худший ${durS(aLo)}`;
+    // таймер до отключения / восстановления
+    if (M.g === "0" && ev.cur) { $("tTimerL").textContent = "Свет по графику"; $("tTimer").textContent = durS(ev.cur.e - nowS()); $("tTimerS").textContent = `в ${whenStr(ev.cur.e)}`; }
+    else if (M.g === "0") { $("tTimerL").textContent = "Свет по графику"; $("tTimer").textContent = "—"; $("tTimerS").textContent = ev.P.known ? "внеплановое отключение" : "нет данных графика"; }
+    else if (ev.nxt) { $("tTimerL").textContent = "До отключения"; $("tTimer").textContent = durS(ev.nxt.s - nowS()); $("tTimerS").textContent = `${whenStr(ev.nxt.s)}–${hm(ev.nxt.e)}`; }
+    else { $("tTimerL").textContent = "До отключения"; $("tTimer").textContent = "—"; $("tTimerS").textContent = ev.P.known ? "по графику не ожидается" : "нет данных графика"; }
+    // заряд после ближайшего отключения (реальный сценарий)
+    const target = M.g === "0" ? (ev.cur?.e) : ev.nxt?.e;
+    if (target) {
+      const pt = F.real.pts.reduce((b, x) => Math.abs(x.t - target) < Math.abs(b.t - target) ? x : b, F.real.pts[0]);
+      $("tAfter").textContent = `~${Math.round(pt.soc)}%`;
+      $("tAfterS").textContent = M.g === "0" ? `к ${whenStr(target)}` : `после ${whenStr(target)}`;
+      $("tAfter").style.color = pt.soc <= S.reserve + 1 ? "var(--bad)" : "";
+    } else { $("tAfter").textContent = "—"; $("tAfterS").textContent = "нет планового отключения"; $("tAfter").style.color = ""; }
+  }
+
+  renderFlow(M);
+
+  // Energy Score
+  const sc = energyScore(M, F, ev);
+  $("scoreCard").hidden = !sc;
+  if (sc) {
+    const col = sc.s >= 80 ? "var(--grid)" : sc.s >= 60 ? "var(--chg)" : sc.s >= 40 ? "var(--bat)" : "var(--bad)";
+    $("scoreN").textContent = sc.s;
+    $("ringArc").style.stroke = col;
+    $("ringArc").style.strokeDashoffset = 251.3 * (1 - sc.s / 100);
+    $("scoreT").textContent = sc.s >= 80 ? "Готов к отключению" : sc.s >= 60 ? "Нормально" : sc.s >= 40 ? "Внимание" : "Риск нехватки";
+    $("scoreS").textContent = sc.R.length ? "Что снижает оценку:" : "Всё в порядке";
+    $("reasons").innerHTML = sc.R.map(r => `<li><span class="w">−${r.v}</span>${r.why}<span class="tip">${r.tip}</span></li>`).join("");
+  }
+
+  // детали
+  $("detCard").hidden = !M.bat && !p.has("sk");
+  $("dTemp").textContent = M.temp != null ? `${M.temp.toFixed(1)} °C` : "—";
+  $("dVolt").textContent = M.v ? `${M.v} В` : "—";
+  $("dOn").textContent = M.ong == null ? "—" : M.ong < 0 ? `${W(-M.ong)} заряд` : W(M.ong);
+  $("dOff").textContent = W(M.ofg);
+  const MODES = { Auto: "Собств. потребление", AI: "ИИ", Manual: "UPS / Ручной", Passive: "Пассивный" };
+  $("dMode").textContent = MODES[M.mode] || M.mode || "—";
+  $("dSock").textContent = M.sk === "1" ? `вкл · ${W(M.sp)}` : M.sk === "0" ? "выключена" : M.sk === "u" ? "не отвечает" : "—";
+}
+
+// Анимированная схема: Сеть → Батарея → Квартира → Розетка
+function renderFlow(M) {
+  $("flowCard").hidden = !M.bat;
+  if (!M.bat) return;
+  const X = [36, 128, 220, 306], Y = 44, R = 22;
+  const gridOn = M.g === "1", load = M.load ?? 0, sockW = M.sk === "1" ? (M.sp ?? 0) : 0;
+  // UPS: при свете сеть питает квартиру через батарею (сквозной проход, мощность не измеряется)
+  const links = [
+    { a: 0, b: 1, on: gridOn, col: M.charging ? "var(--chg)" : "var(--grid)", w: M.charging ? M.chg : null, lbl: M.charging ? null : "проход" },
+    { a: 1, b: 2, on: gridOn || load > 5, col: gridOn ? "var(--grid)" : "var(--bat)", w: gridOn ? null : load, lbl: gridOn ? "от сети" : null },
+    { a: 2, b: 3, on: sockW > 1, col: gridOn ? "var(--grid)" : "var(--bat)", w: sockW },
+  ];
+  const nodes = [
+    { ic: gridOn ? "⚡" : "✕", l: gridOn ? "Сеть" : "Нет сети" },
+    { ic: "🔋", l: `${M.soc}%` },
+    { ic: "🏠", l: "Квартира" },
+    { ic: "🔌", l: M.sk === "1" ? "Розетка вкл" : M.sk === "0" ? "Розетка выкл" : "Розетка" },
+  ];
+  let s = "";
+  for (const k of links) {
+    const d = `M${X[k.a] + R + 4} ${Y} L${X[k.b] - R - 4} ${Y}`;
+    s += `<path class="base" d="${d}"/>`;
+    if (k.on) s += `<path class="f" d="${d}" stroke="${k.col}"/>`;
+    s += `<text class="wl num" x="${(X[k.a] + X[k.b]) / 2}" y="${Y - 10}">${!k.on ? "" : k.w != null ? W(k.w) : k.lbl || ""}</text>`;
+  }
+  nodes.forEach((n, i) => {
+    const glow = (i === 0 && gridOn) || (i === 1);
+    s += `<circle class="node" cx="${X[i]}" cy="${Y}" r="${R}" ${glow ? `stroke="${i === 0 ? "var(--grid)" : SC[M.state]}"` : ""}/>`;
+    s += `<text class="ic" x="${X[i]}" y="${Y + 1}" ${i === 0 && !gridOn ? 'fill="var(--bad)"' : ""}>${n.ic}</text>`;
+    s += `<text class="nl" x="${X[i]}" y="${Y + R + 16}">${n.l}</text>`;
+  });
+  $("flowSvg").innerHTML = s;
+}
+
+// ================================================================ графики отключений
+function renderSched(M) {
+  const gr = p.get("gr") || "—";
   $("grp").textContent = gr;
-
-  const now = new Date(), today = localDate(now), tomorrow = localDate(new Date(now.getTime() + 86400000));
-  const nowMin = now.getHours() * 60 + now.getMinutes();
-  const days = [parseDay(p.get("y0")), parseDay(p.get("y1"))].filter(Boolean).filter(d => d.date >= today);
-  const box = $("days"); box.innerHTML = "";
-
+  const t = nowS(), today = kyiv(t).date, tomorrow = kyiv(t + 86400).date, nowMin = kyiv(t).min;
+  const days = M.days.filter(d => d.date >= today);
   const main = days.find(d => d.date === today) || days[0];
   const banner = main && ST[main.st];
   $("schedBanner").hidden = !banner;
   if (banner) { $("schedBanner").className = "banner " + banner[0]; $("schedBanner").textContent = banner[1]; }
 
-  let next = days.length ? null : ["", "Ясно пока не отдаёт график для этой группы", ""];
-  for (const d of days) {
-    const isToday = d.date === today, applies = d.st === "A";
-    const row = el("div", "drow");
-    const name = el("div", "sub");
-    name.textContent = isToday ? "Сегодня" : d.date === tomorrow ? "Завтра" : d.date.slice(8) + "." + d.date.slice(5, 7);
-    const bar = el("div", "tl day" + (applies ? "" : " off"));
-    for (const b of d.blocks) {
-      const blk = el("div", "blk" + (b.pos ? " p" : ""), `left:${b.s / 1440 * 100}%;width:${(b.e - b.s) / 1440 * 100}%`);
-      blk.title = `${mm(b.s)}–${mm(b.e)}`;
-      bar.appendChild(blk);
-    }
-    if (isToday) bar.appendChild(el("div", "nowm", `left:${nowMin / 1440 * 100}%`));
-    row.append(name, bar);
-    box.appendChild(row);
+  const box = $("days"); box.innerHTML = "";
+  let next = null;
+  // всегда показываем сегодня и завтра; дня без графика — «нет данных», а не «свет есть»
+  for (const date of [today, tomorrow]) {
+    const d = days.find(x => x.date === date);
+    const row = el("div", "drow"); const name = el("span"); name.textContent = date === today ? "Сегодня" : "Завтра";
+    const applies = d && d.st === "A";
+    const bar = el("div", "tl " + (applies ? "day" : "nd"));
+    if (applies) for (const b of d.blocks) {
+      const blk = el("div", "blk" + (b.pos ? " p" : ""), `left:${b.s / 14.4}%;width:${(b.e - b.s) / 14.4}%`);
+      blk.title = `${mm(b.s)}–${mm(b.e)}`; bar.appendChild(blk);
+    } else { const l = el("div", "ndl"); l.textContent = "нет данных"; bar.appendChild(l); }
+    if (date === today) bar.appendChild(el("div", "nowm", `left:${nowMin / 14.4}%`));
+    row.append(name, bar); box.appendChild(row);
+  }
+  const ax = el("div", "axis daxis"); ax.innerHTML = ["00", "06", "12", "18", "24"].map(h => `<span>${h}</span>`).join(""); box.appendChild(ax);
 
-    if (isToday && applies) {
-      const cur = d.blocks.find(b => b.s <= nowMin && nowMin < b.e);
-      const nx = d.blocks.find(b => b.s > nowMin);
-      const nextDay = days.find(x => x.date === tomorrow);
-      const cont = cur && cur.e === 1440 && nextDay?.st === "A" && nextDay.blocks.find(b => b.s === 0);
-      if (cur) next = ["now", `Сейчас отключение по графику`, `до ${mm(cont ? cont.e : cur.e)}${cont ? " завтра" : ""}`];
-      else if (nx) next = ["", `Следующее отключение ${mm(nx.s)}–${mm(nx.e)}`, `через ${dur((nx.s - nowMin) * 60)}`];
-      else {
-        const t = nextDay?.st === "A" && nextDay.blocks[0];
-        next = ["", "Сегодня больше отключений нет", t ? `завтра с ${mm(t.s)}` : ""];
-      }
-    }
-  }
-  if (days.length) {
-    const ax = el("div", "axis daxis");
-    ax.innerHTML = ["00", "06", "12", "18", "24"].map(h => `<span>${h}</span>`).join("");
-    box.appendChild(ax);
-  }
-  $("next").hidden = !next;
-  if (next) {
-    $("next").className = "next " + next[0];
-    $("next").innerHTML = `<span>${next[0] === "now" ? "⛔" : "🕒"}</span><span>${next[1]}<span class="when">${next[2]}</span></span>`;
-  }
+  const ev = nextEvents(M);
+  if (!ev.P.known) next = ["", "Нет данных графика для этой группы", "Ясно пока не опубликовал график"];
+  else if (ev.cur) next = ["now", "Сейчас отключение по графику", `до ${whenStr(ev.cur.e)} · ещё ${dur(ev.cur.e - t)}`];
+  else if (ev.nxt) next = ["", `Следующее отключение ${whenStr(ev.nxt.s)}–${hm(ev.nxt.e)}`, `через ${dur(ev.nxt.s - t)}`];
+  else next = ["", "Отключений по графику больше нет", ev.P.known > t + 86400 ? "до конца завтра" : "до конца дня; на завтра графика нет"];
+  $("next").hidden = false;
+  $("next").className = "next " + next[0];
+  $("next").innerHTML = `${next[1]}<span class="when">${next[2]}</span>`;
 
-  // выбор группы — сетка крупных кнопок, нажатие сразу сохраняет
+  // выбор группы
   $("grpToggle").hidden = !canSend;
-  $("schedHead").classList.toggle("tap", canSend);
   if (canSend && !$("chips").children.length) {
     const gl = p.get("gl") || "";
     const groups = /^\d+$/.test(gl) ? Array.from({ length: Number(gl) }, (_, i) => `${i + 1}.1`) : gl.split(",").filter(Boolean);
     if (!groups.includes(gr)) groups.unshift(gr);
     for (const g of groups) {
-      const c = el("button", "chip" + (g === gr ? " cur" : ""));
-      c.textContent = g;
+      const c = el("button", "chip" + (g === gr ? " cur" : "")); c.textContent = g;
       c.onclick = () => { if (g !== gr) send({ a: "grp", g }); };
       $("chips").appendChild(c);
     }
   }
-}
-$("schedHead").onclick = () => {
-  if (!canSend) return;
-  const open = $("chips").hidden;
-  $("chips").hidden = !open;
-  $("grpToggle").textContent = open ? "Свернуть ˅" : "Сменить ›";
-  tg?.HapticFeedback?.selectionChanged();
-};
 
-// ---------- 4. свет за 24 часа: h=y1440,n300,y120
-function renderHistory(ts) {
-  if (!p.has("h")) return;
-  const ev = p.get("h").split(",").map(x => ({ s: x[0], ago: Number(x.slice(1)) })).filter(e => !isNaN(e.ago));
-  if (!ev.length) return;
-  if (ev[0].ago < 1440) ev.unshift({ s: "u", ago: 1440 });
+  renderPlanFact(M, today);
+  renderHist(M);
+}
+$("grpToggle").onclick = () => { const o = $("chips").hidden; $("chips").hidden = !o; $("grpToggle").textContent = o ? "Свернуть" : "Сменить"; haptic(); };
+
+// План и факт за сегодня: поминутное сравнение с полуночи до сейчас
+function renderPlanFact(M, today) {
+  const d = M.days.find(x => x.date === today);
+  const hist = M.hist;
+  $("pfCard").hidden = !(d && d.st === "A" && hist.length);
+  if ($("pfCard").hidden) return;
+  const t0 = d.t0, nowMin = Math.min(1440, Math.floor((nowS() - t0) / 60));
+  const plan = new Array(1440).fill(0); for (const b of d.blocks) if (!b.pos) for (let i = b.s; i < b.e; i++) plan[i] = 1;
+  const fact = new Array(1440).fill(null);
+  for (const h of hist) {
+    const a = Math.max(0, Math.floor((h.s - t0) / 60)), b = Math.min(nowMin, Math.ceil((h.e - t0) / 60));
+    for (let i = a; i < b; i++) fact[i] = h.st === "n" ? 1 : h.st === "y" ? 0 : null;
+  }
+  let ok = 0, tot = 0, unpl = 0, extra = 0;
+  for (let i = 0; i < nowMin; i++) {
+    if (fact[i] == null) continue;
+    tot++; if (fact[i] === plan[i]) ok++; else if (fact[i] === 1) unpl++; else extra++;
+  }
+  const drawBar = (box, arr, upto) => {
+    box.innerHTML = ""; box.className = "tl"; let i = 0;
+    while (i < upto) {
+      let j = i; while (j < upto && arr[j] === arr[i]) j++;
+      box.appendChild(el("div", "seg " + (arr[i] === 1 ? "n" : arr[i] === 0 ? "y" : "u"), `left:${i / 14.4}%;width:${(j - i) / 14.4}%`));
+      i = j;
+    }
+    box.appendChild(el("div", "nowm", `left:${nowMin / 14.4}%`));
+  };
+  drawBar($("pfPlan"), plan, 1440);
+  drawBar($("pfFact"), fact, nowMin);
+  $("pfPct").textContent = tot ? `${Math.round(ok / tot * 100)}%` : "—";
+  $("pfUnpl").textContent = dur(unpl * 60);
+  $("pfExtra").textContent = dur(extra * 60);
+  $("pfNote").textContent = tot < nowMin ? "Серым — время, за которое у платы нет данных." : "";
+}
+
+function renderHist(M) {
+  const H = M.hist;
+  $("histCard").hidden = !H.length;
+  if (!H.length) return;
   const box = $("hist"); box.innerHTML = "";
-  let off = 0;
-  ev.forEach((e, i) => {
-    const end = i + 1 < ev.length ? ev[i + 1].ago : 0;
-    const len = Math.max(0, e.ago - end);
-    if (!len) return;
-    const seg = el("div", "seg " + e.s, `width:${len / 1440 * 100}%`);
-    seg.title = `${hm(ts - e.ago * 60)}–${hm(ts - end * 60)}`;
-    box.appendChild(seg);
-    if (e.s === "n") off += len;
-  });
-  $("histAxis").innerHTML = [24, 18, 12, 6, 0].map(h => `<span>${h ? hm(ts - h * 3600) : "сейчас"}</span>`).join("");
-  $("histSum").textContent = off ? `без света ${dur(off * 60)}` : "без отключений";
-  $("histCard").hidden = false;
+  const t1 = nowS(), t0 = t1 - 86400; let off = 0;
+  for (const h of H) {
+    const a = Math.max(h.s, t0), b = Math.min(h.e, t1); if (b <= a) continue;
+    const seg = el("div", "seg " + h.st, `left:${(a - t0) / 864}%;width:${(b - a) / 864}%`);
+    seg.title = `${hm(a)}–${hm(b)}`; box.appendChild(seg);
+    if (h.st === "n") off += b - a;
+  }
+  $("histAxis").innerHTML = [24, 18, 12, 6, 0].map(h => `<span>${h ? hm(t1 - h * 3600) : "сейчас"}</span>`).join("");
+  $("histSum").textContent = off ? `без света ${dur(off)}` : "без отключений";
 }
 
-// ---------- 5. статистика: st = 30 значений от старого к сегодняшнему «мин.отключений.самое_долгое», пусто — 0
+// ================================================================ аналитика
+let fcScn = "real";
+function lineChart(box, series, o) {
+  // series: [{pts:[{t,v}], col, dash, w}]; o: {t0,t1,min,max,h,unit,bands:[{s,e}],ref}
+  const Wd = 340, Ht = o.h || 150, L = 30, Rr = 6, T = 8, B = 18;
+  const xs = t => L + (t - o.t0) / (o.t1 - o.t0) * (Wd - L - Rr), ys = v => T + (1 - (v - o.min) / (o.max - o.min)) * (Ht - T - B);
+  let s = `<svg viewBox="0 0 ${Wd} ${Ht}">`;
+  for (const b of o.bands || []) { const a = Math.max(b.s, o.t0), e = Math.min(b.e, o.t1); if (e > a) s += `<rect x="${xs(a)}" y="${T}" width="${xs(e) - xs(a)}" height="${Ht - T - B}" fill="var(--bad)" opacity=".16"/>`; }
+  for (let i = 0; i <= 4; i++) { const v = o.min + (o.max - o.min) * i / 4, y = ys(v); s += `<line class="gl" x1="${L}" x2="${Wd - Rr}" y1="${y}" y2="${y}"/><text class="gt" x="${L - 4}" y="${y + 3}" text-anchor="end">${Math.round(v)}${o.unit || ""}</text>`; }
+  const span = o.t1 - o.t0, stepH = span > 30 * 3600 ? 12 : 6;
+  for (let t = Math.ceil(o.t0 / 3600) * 3600; t <= o.t1; t += 3600) {
+    const hh = Math.floor(kyiv(t).min / 60); if (hh % stepH) continue;
+    s += `<text class="gt" x="${xs(t)}" y="${Ht - 4}" text-anchor="middle">${String(hh).padStart(2, "0")}</text>`;
+  }
+  if (o.ref != null) s += `<line x1="${L}" x2="${Wd - Rr}" y1="${ys(o.ref)}" y2="${ys(o.ref)}" stroke="var(--bad)" stroke-dasharray="3 3" stroke-width="1"/>`;
+  if (o.now) s += `<line x1="${xs(o.now)}" x2="${xs(o.now)}" y1="${T}" y2="${Ht - B}" stroke="#fff" stroke-width="1" opacity=".5"/>`;
+  for (const se of series) {
+    let d = "", prev = null;
+    for (const p2 of se.pts) {
+      if (p2.v == null || p2.t < o.t0 || p2.t > o.t1) { prev = null; continue; }
+      d += `${prev && p2.t - prev.t <= (se.gap || 900) ? "L" : "M"}${xs(p2.t).toFixed(1)} ${ys(clamp(p2.v, o.min, o.max)).toFixed(1)} `; prev = p2;
+    }
+    s += `<path d="${d}" fill="none" stroke="${se.col}" stroke-width="${se.w || 2}" stroke-linejoin="round" ${se.dash ? 'stroke-dasharray="4 4"' : ""}/>`;
+  }
+  s += `<rect x="${L}" y="0" width="${Wd - L - Rr}" height="${Ht}" fill="transparent" class="hit"/></svg><div class="tip" hidden></div>`;
+  box.innerHTML = s;
+  // касание — подсказка со значением
+  const svg = box.querySelector("svg"), tip = box.querySelector(".tip");
+  const show = e => {
+    const r = svg.getBoundingClientRect(), x = ((e.touches?.[0] || e).clientX - r.left) / r.width * Wd;
+    const t = o.t0 + (x - L) / (Wd - L - Rr) * (o.t1 - o.t0);
+    const vals = series.map(se => { let b = null; for (const q of se.pts) if (q.v != null && (!b || Math.abs(q.t - t) < Math.abs(b.t - t))) b = q; return b && Math.abs(b.t - t) < 1800 ? b : null; });
+    const v = vals.find(Boolean); if (!v) { tip.hidden = true; return; }
+    tip.hidden = false; tip.style.left = `${xs(v.t) / Wd * 100}%`;
+    tip.textContent = `${whenStr(v.t)} · ${o.fmt ? o.fmt(v.v) : Math.round(v.v)}`;
+  };
+  svg.addEventListener("pointermove", show); svg.addEventListener("pointerdown", show);
+  svg.addEventListener("pointerleave", () => tip.hidden = true);
+}
+
+function renderAnalytics(M, F) {
+  const t = nowS();
+  // прогноз
+  $("fcCard").hidden = !M.bat;
+  if (M.bat) {
+    const f = F[fcScn], ev = nextEvents(M);
+    const bands = ev.P.list.filter(b => !b.pos || SCN[fcScn].possible);
+    const fact = tele.filter(x => x.soc >= 0).map(x => ({ t: x.t, v: x.soc }));
+    lineChart($("fcChart"), [
+      { pts: fact, col: "var(--text)", w: 2 },
+      { pts: f.pts.map(x => ({ t: x.t, v: x.soc })), col: "var(--chg)", dash: true, gap: 700 },
+    ], { t0: t - 24 * 3600, t1: t + 48 * 3600, min: 0, max: 100, unit: "%", bands, ref: S.reserve, now: t, h: 160, fmt: v => `${Math.round(v)}%` });
+    $("fMin").textContent = `${Math.round(f.minSoc)}%`;
+    $("fCrit").textContent = f.tCrit ? whenStr(f.tCrit) : "нет";
+    $("fCrit").style.color = f.tCrit ? "var(--bad)" : "";
+    $("fDef").textContent = f.deficit > 1 ? KWH(f.deficit) : "нет";
+    // допустимая нагрузка до восстановления света
+    let note = "";
+    const restore = M.g === "0" ? ev.cur?.e : null;
+    if (restore) note = `Чтобы дотянуть до ${whenStr(restore)} без потери резерва, нагрузка должна быть не выше <b>${W((M.E - M.Er) * 0.9 / ((restore - t) / 3600))}</b>. `;
+    note += `Сценарий: нагрузка ×${SCN[fcScn].k}, КПД ${Math.round(SCN[fcScn].eff * 100)}%` + (SCN[fcScn].possible ? ", возможные отключения учтены" : "") +
+      `. Зарядка ${W(S.chargeW)}, резерв ${S.reserve}%.` + (ev.P.known < t + 48 * 3600 ? " Где графика нет, считаем, что свет будет." : "");
+    if (tele.length < 12) note += " История нагрузки ещё копится — прогноз уточнится.";
+    $("fcNote").innerHTML = note;
+  }
+  // нагрузка
+  const lt = tele.filter(x => x.t > t - 86400).map(x => ({ t: x.t, ofg: x.g === "0" ? x.ofg : null }));
+  $("loadCard").hidden = lt.length < 3;
+  if (lt.length >= 3) {
+    const lb = lt.filter(x => x.ofg != null), mx = Math.max(100, ...lb.map(x => x.ofg));
+    lineChart($("loadChart"), [{ pts: lt.map(x => ({ t: x.t, v: x.ofg })), col: "var(--bat)" }],
+      { t0: t - 86400, t1: t, min: 0, max: Math.ceil(mx / 100) * 100, unit: "", h: 130, fmt: v => W(v) });
+    const kwh = lb.reduce((a, x) => a + x.ofg * 300 / 3600, 0);
+    $("loadSum").textContent = lb.length ? `ср. ${W(lb.reduce((a, x) => a + x.ofg, 0) / lb.length)} · пик ${W(mx)} · ${KWH(kwh)} от батареи` : "от батареи сегодня не работали";
+  }
+  // напряжение
+  const vt = tele.filter(x => x.t > t - 86400 && x.v > 50);
+  $("voltCard").hidden = vt.length < 3;
+  if (vt.length >= 3) {
+    const vs = vt.map(x => x.v), mn = Math.min(...vs), mx = Math.max(...vs), avg = vs.reduce((a, b) => a + b, 0) / vs.length;
+    lineChart($("voltChart"), [{ pts: vt.map(x => ({ t: x.t, v: x.v })), col: "var(--chg)" }],
+      { t0: t - 86400, t1: t, min: Math.min(200, Math.floor(mn / 10) * 10), max: Math.max(260, Math.ceil(mx / 10) * 10), unit: "", h: 120, fmt: v => `${Math.round(v)} В` });
+    const dev = vs.filter(v => v < 207 || v > 253).length;
+    $("voltSum").textContent = `${mn}–${mx} В · ср. ${Math.round(avg)}` + (dev ? ` · вне нормы ${dur(dev * 300)}` : "");
+  }
+  renderStats();
+}
+document.querySelectorAll("#fcScn button").forEach(b => b.onclick = () => {
+  fcScn = b.dataset.s; document.querySelectorAll("#fcScn button").forEach(x => x.classList.toggle("cur", x === b)); haptic(); render();
+});
+
+// статистика по дням: st = 30 значений «мин.отключений.самое_долгое» от старого к сегодняшнему
 let statN = 7, statSel = null;
 function renderStats() {
+  $("statCard").hidden = !p.has("st");
   if (!p.has("st")) return;
-  const days = p.get("st").split(",").map((x, i) => {
-    const [m, c, mx] = x ? x.split(".").map(Number) : [0, 0, 0];
-    return { m, c, mx, ago: 29 - i };
-  });
-  $("statCard").hidden = false;
+  const days = p.get("st").split(",").map((x, i) => { const [m, c, mx] = x ? x.split(".").map(Number) : [0, 0, 0]; return { m, c, mx, ago: 29 - i }; });
   const sl = days.slice(-statN);
   const sum = sl.reduce((a, d) => a + d.m, 0), cnt = sl.reduce((a, d) => a + d.c, 0), mx = Math.max(0, ...sl.map(d => d.mx));
+  const todayMin = kyiv(nowS()).min, totalMin = (statN - 1) * 1440 + todayMin;
   $("stOff").textContent = sum ? dur(sum * 60) : "0";
   $("stCnt").textContent = cnt;
   $("stMax").textContent = mx ? dur(mx * 60) : "—";
+  $("stAvail").textContent = `${(100 - sum / totalMin * 100).toFixed(1)}%`;
+  $("stAvg").textContent = cnt ? dur(sum / cnt * 60) : "—";
+  $("stDays").textContent = sl.filter(d => d.m).length;
   const top = Math.max(60, ...sl.map(d => d.m));
   const box = $("bars"); box.innerHTML = "";
-  const dayName = ago => ago === 0 ? "Сегодня" : ago === 1 ? "Вчера" : dm(Date.now() / 1000 - ago * 86400);
+  const dayName = ago => ago === 0 ? "Сегодня" : ago === 1 ? "Вчера" : dm(nowS() - ago * 86400);
   for (const d of sl) {
-    const b = el("div", "b" + (d.m ? " has" : "") + (d.ago === 0 ? " today" : "") + (statSel === d.ago ? " sel" : ""));
-    const i = el("i", "", `height:${Math.max(3, d.m / top * 100)}%`);
-    b.appendChild(i);
-    b.onclick = () => { statSel = d.ago; tg?.HapticFeedback?.selectionChanged(); renderStats(); };
+    const b = el("div", "b" + (d.m ? " has" : "") + (statSel === d.ago ? " sel" : ""));
+    b.appendChild(el("i", "", `height:${Math.max(3, d.m / top * 100)}%`));
+    b.onclick = () => { statSel = d.ago; haptic(); renderStats(); };
     box.appendChild(b);
   }
   $("barsFrom").textContent = dayName(statN - 1);
   const sd = sl.find(d => d.ago === statSel);
-  $("dayInfo").textContent = !sd ? "Нажмите на столбик, чтобы увидеть день"
-    : !sd.m ? `${dayName(sd.ago)}: свет был весь день`
+  $("dayInfo").textContent = !sd ? "Нажмите на столбик, чтобы увидеть день" : !sd.m ? `${dayName(sd.ago)}: свет был весь день`
     : `${dayName(sd.ago)}: без света ${dur(sd.m * 60)} · отключений ${sd.c} · самое долгое ${dur(sd.mx * 60)}`;
 }
 document.querySelectorAll("#statTabs button").forEach(b => b.onclick = () => {
-  statN = Number(b.dataset.n); statSel = null;
-  document.querySelectorAll("#statTabs button").forEach(x => x.classList.toggle("cur", x === b));
-  tg?.HapticFeedback?.selectionChanged();
-  renderStats();
+  statN = Number(b.dataset.n); statSel = null; document.querySelectorAll("#statTabs button").forEach(x => x.classList.toggle("cur", x === b)); haptic(); renderStats();
 });
 
-// ---------- 6. батарея подробно
-function renderBattery() {
-  if (p.get("b") !== "1") return;
-  $("batCard").hidden = false;
-  $("temp").textContent = p.has("t") ? `${num("t").toFixed(1)} °C` : "—";
-  $("volt").textContent = p.has("v") ? `${num("v")} В` : "—";
-  $("ongrid").textContent = W(num("ong"));
-  $("offgrid").textContent = W(num("ofg"));
-  // API батареи не различает «Ручной» и «UPS» — оба приходят как Manual
+// ================================================================ управление
+function renderControl(M) {
+  $("sockCard").hidden = !p.has("sk");
+  if (p.has("sk")) {
+    const sk = M.sk, noPower = sk === "u" && M.g === "0";
+    $("sockState").textContent = sk === "1" ? "Включена" : sk === "0" ? "Выключена" : noPower ? "Без питания" : "Не отвечает";
+    $("sockState").style.color = sk === "1" ? "var(--grid)" : sk === "u" ? "var(--bad)" : "var(--hint)";
+    $("sockW").textContent = sk === "1" ? W(M.sp) : "—";
+    $("sockV").textContent = M.v ? `${M.v} В` : "—";
+    const kwh = v => v == null ? "—" : `${v.toFixed(v < 10 ? 2 : 1)} кВт·ч`;
+    $("eDay").textContent = kwh(num("ed")); $("eMonth").textContent = kwh(num("em"));
+    const btn = $("sockBtn");
+    btn.hidden = !canSend; btn.disabled = sk === "u";
+    btn.textContent = sk === "u" ? "Розетка не отвечает" : sk === "1" ? "Выключить" : "Включить";
+    btn.className = "btn" + (sk === "1" ? " off" : "");
+    $("autoRow").hidden = !p.has("au");
+    $("autoRow").classList.toggle("locked", !canSend);
+    $("autoSw").className = "sw" + (M.au ? " on" : "");
+    $("autoText").textContent = M.au ? "Включится сама через минуту после возвращения света" : "После отключения включается только вручную";
+  }
+  $("vReserve").textContent = `${S.reserve}%`;
+  $("vChargeW").textContent = W(S.chargeW);
+  $("vMaxW").textContent = W(S.maxW);
+  $("vDefLoad").textContent = W(S.defLoad);
+  $("batInfo").hidden = !M.bat;
   const MODES = { Auto: "Собственное потребление", AI: "ИИ", Manual: "UPS / Ручной", Passive: "Пассивный" };
-  $("batMode").textContent = MODES[p.get("m")] || p.get("m") || "";
+  $("cMode").textContent = MODES[M.mode] || M.mode || "—";
+  $("cCap").textContent = KWH(M.cap);
+}
+$("sockBtn").onclick = () => send({ a: "sock", on: p.get("sk") === "1" ? 0 : 1 });
+$("autoRow").onclick = () => { if (canSend) send({ a: "auto", on: p.get("au") === "1" ? 0 : 1 }); };
+document.querySelectorAll(".step button").forEach(b => b.onclick = () => {
+  const k = b.dataset.k, [lo, hi] = SET_LIM[k];
+  S[k] = clamp(S[k] + Number(b.dataset.d), lo, hi); haptic(); saveSettings(); render();
+});
+
+// ================================================================ AI-вкладка: выводы по правилам
+const APPL = [["Чайник", 2000, 0.1], ["Микроволновка", 1000, 0.15], ["Холодильник", 120, 24], ["Ноутбук", 60, 4], ["Роутер", 12, 24],
+  ["Телевизор", 100, 3], ["Лампы LED", 40, 5], ["Котёл газовый", 150, 24], ["Стиральная", 2000, 1.5], ["Обогреватель", 1500, 2], ["Насос", 500, 1], ["Зарядка тел.", 20, 2]];
+const applSel = new Set();
+function renderAI(M, F, ev) {
+  const out = [];
+  const add = (e, b, s) => out.push(`<div class="ins"><div class="e">${e}</div><div><b>${b}</b><span>${s}</span></div></div>`);
+  if (!M.has) { $("insights").innerHTML = `<div class="empty">Нет данных от платы</div>`; return; }
+  if (M.stale) add("⏳", "Данные устарели", `Последние данные ${dur(M.age)} назад. Плата могла потерять связь — проверьте её питание и Wi-Fi.`);
+  if (!M.bat) add("📡", "Батарея не отвечает", "Плата не получает данные от Venus E по сети. Проверьте, включён ли локальный API.");
+  if (M.bat) {
+    const f = F.real;
+    if (f.tCrit) add("🚨", `Энергии не хватит к ${whenStr(f.tCrit)}`, `По реальному сценарию заряд дойдёт до резерва ${S.reserve}%. Дефицит ~${KWH(f.deficit)}. Снизьте нагрузку или отключите необязательные приборы.`);
+    else if (F.pess.tCrit) add("⚠️", "В худшем случае может не хватить", `Если отключения затянутся, а нагрузка вырастет на 30%, заряд дойдёт до резерва к ${whenStr(F.pess.tCrit)}.`);
+    else if (ev.nxt || ev.cur) add("✅", "Энергии хватит", `Минимальный заряд за 48 ч по прогнозу — ${Math.round(f.minSoc)}% (${whenStr(f.minT)}).`);
+    // когда включать мощные приборы — ближайшее окно со светом от 2 ч
+    const t = nowS(); let win = null;
+    if (ev.P.known) {
+      let s = M.g === "1" ? t : (ev.cur?.e || null);
+      if (s) { const nb = ev.P.list.find(b => b.s > s && !b.pos); const e = nb ? nb.s : ev.P.known; if (e - s >= 2 * 3600) win = { s, e }; else if (nb) { const nb2 = ev.P.list.find(b => b.s > nb.e && !b.pos); win = { s: nb.e, e: nb2 ? nb2.s : ev.P.known }; } }
+    }
+    if (win) add("🧺", "Мощные приборы — со светом", `Стирку, бойлер и зарядку лучше запускать ${win.s <= t + 60 ? "сейчас" : "с " + whenStr(win.s)} — свет по графику до ${whenStr(win.e)}. Так батарея останется полной к отключению.`);
+    if (M.g === "1" && ev.nxt && M.soc < 100) {
+      const toFull = M.cap * (100 - M.soc) / 100 / (Math.max(M.chg, S.chargeW * 0.5) * 0.92) * 3600;
+      if (toFull > ev.nxt.s - t) add("🔌", "Не успеет зарядиться до отключения", `До полной ~${dur(toFull)}, а отключение через ${dur(ev.nxt.s - t)}. Можно увеличить мощность зарядки в приложении Marstek.`);
+    }
+    if (M.loadKnown && M.avgBat && M.load > 100 && M.load > M.avgBat * 1.8) add("📈", "Необычно высокая нагрузка", `Сейчас ${W(M.load)} при средней ${W(M.avg24)}. Возможно, включён мощный прибор.`);
+    if (M.loadKnown && M.load > S.maxW * 0.8) add("🔥", "Риск перегрузки", `Нагрузка ${W(M.load)} близка к пределу ${W(S.maxW)}. Не включайте одновременно мощные приборы.`);
+    if (M.g === "0" && M.load > 5) {
+      const fast = M.avgBat && M.load > M.avgBat * 1.3;
+      add("🔋", fast ? "Заряд уходит быстрее обычного" : "Расход батареи", `${W(M.load)} — это ~${(M.load / M.cap * 100).toFixed(1)}% заряда в час.${fast ? ` Обычно ${W(M.avgBat)}.` : ""}`);
+    }
+    // нужна ли дополнительная ёмкость: сколько не хватило бы в худшем случае
+    const need = F.pess.deficit;
+    if (need > 50) add("➕", "Расчёт дополнительной ёмкости", `Для худшего сценария не хватает ~${KWH(need)}. Это ${Math.ceil(need / 5120 * 10) / 10} модуля по 5,12 кВт·ч.`);
+    if (M.temp != null && M.temp > 40) add("🌡", "Батарея нагрелась", `${M.temp.toFixed(1)} °C — обеспечьте вентиляцию.`);
+    const vt = tele.filter(x => x.t > t - 86400 && x.v > 50).map(x => x.v);
+    if (vt.length && (Math.min(...vt) < 207 || Math.max(...vt) > 253)) add("⚡", "Напряжение выходило за норму", `За сутки ${Math.min(...vt)}–${Math.max(...vt)} В при норме 207–253 В.`);
+  }
+  if (out.length <= 1 && M.bat && !M.stale) add("👍", "Всё стабильно", "Особых рекомендаций нет. Буду подсказывать при изменениях.");
+  $("insights").innerHTML = out.join("");
+  renderCalc(M);
+}
+function renderCalc(M) {
+  const box = $("appl");
+  if (!box.children.length) APPL.forEach(([n, w]) => {
+    const c = el("button", "chip"); c.innerHTML = `${n}<div class="hint" style="font-size:11px;font-weight:400">${W(w)}</div>`;
+    c.style.minHeight = "52px";
+    c.onclick = () => { applSel.has(n) ? applSel.delete(n) : applSel.add(n); c.classList.toggle("cur", applSel.has(n)); haptic(); renderCalc(model()); };
+    box.appendChild(c);
+  });
+  if (!applSel.size || !M.bat) { $("calcOut").textContent = M.bat ? "Выберите приборы" : "Нет данных батареи"; return; }
+  const sel = APPL.filter(a => applSel.has(a[0]));
+  const add = sel.reduce((a, x) => a + x[1], 0), whDay = sel.reduce((a, x) => a + x[1] * x[2], 0);
+  const base = M.typLoad ?? 0, total = base + add;
+  const a = autonomy(M, total);
+  const over = total > S.maxW;
+  $("calcOut").innerHTML = `${M.loadKnown ? "Сейчас" : "Обычно"} ${W(base)} + приборы ${W(add)} = <b>${W(total)}</b>${over ? ` — <span style="color:var(--bad)">больше предела ${W(S.maxW)}, риск перегрузки</span>` : ""}.<br>` +
+    `От батареи хватит на <b>${a == null ? "∞" : dur(a)}</b> (до резерва ${S.reserve}%).<br>` +
+    `Типичный расход этих приборов за день ~${KWH(whDay)} = ${(whDay / M.cap * 100).toFixed(0)}% батареи.`;
 }
 
-function render() {
-  const now = Date.now() / 1000;
-  if (!p.has("ts")) return;
-  const ts = num("ts");
-  renderHero(now);
-  renderSocket();
-  renderSchedule();
-  renderHistory(ts);
-  renderStats();
-  renderBattery();
-  const age = now - ts;
-  $("foot").textContent = (live ? "Обновляется само · " : "") + `данные на ${hm(ts)}` + (age > 120 ? ` · ${dur(age)} назад` : "") +
-    (age > 600 && canSend ? " — нажмите «Обновить»" : "") +
-    (!canSend ? " · управлять можно из кнопки «📊 Панель» в чате" : "");
-  $("foot").className = "foot" + (age > 600 ? " stale" : "");
-}
-
-// ---------- живые данные: плата раз в минуту пишет их в скрытый gist (lv = его id)
-const LV = p.get("lv");
+// ================================================================ общий цикл
 let live = false;
+function render() {
+  const M = model();
+  const conn = $("conn");
+  if (!M.has) { conn.className = "pill"; conn.lastChild.textContent = "нет данных"; return; }
+  conn.className = "pill " + (M.stale ? "bad" : M.age > 180 ? "warn" : "ok");
+  conn.lastChild.textContent = M.stale ? `нет связи ${dur(M.age)}` : (live ? "онлайн · " : "") + (M.age < 90 ? "сейчас" : `${dur(M.age)} назад`);
+  const F = M.bat ? { opt: simulate(M, "opt"), real: simulate(M, "real"), pess: simulate(M, "pess") } : null;
+  const ev = nextEvents(M);
+  if (M.bat) renderHome(M, F, ev); else renderHome(M, { real: { pts: [{ t: 0, soc: 0 }] }, pess: {} }, ev);
+  renderSched(M);
+  if (F) renderAnalytics(M, F); else { $("fcCard").hidden = true; renderStats(); }
+  renderControl(M);
+  renderAI(M, F || { real: {}, pess: {} }, ev);
+  $("foot").textContent = `Данные на ${whenStr(M.ts)}` + (live ? " · обновляются каждую минуту" : "") +
+    (!canSend ? " · управление — из кнопки «📊 Панель» в чате" : "");
+}
+
+// вкладки
+let tab = "home";
+function setTab(t) {
+  tab = t;
+  for (const s of document.querySelectorAll("main > section")) s.hidden = s.id !== "tab-" + t;
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("cur", b.dataset.t === t));
+  window.scrollTo({ top: 0 });
+  try { sessionStorage.setItem("tab", t); } catch {}
+}
+document.querySelectorAll("#nav button").forEach(b => b.onclick = () => { haptic(); setTab(b.dataset.t); });
+try { const t = sessionStorage.getItem("tab"); if (t) setTab(t); } catch {}
+
+// ---------- живые данные из gist (lv = его id), раз в минуту
+const LV = p.get("lv");
 async function loadLive() {
   if (!LV || !/^[0-9a-f]+$/i.test(LV)) return false;
   try {
     const r = await fetch(`https://api.github.com/gists/${LV}`, { cache: "no-store" });
     if (!r.ok) return false;
-    const txt = (await r.json()).files?.["data.txt"]?.content || "";
-    const lines = txt.split("\n").filter(Boolean).map(l => l.split("\t"));
+    const files = (await r.json()).files || {};
+    tele = parseTele(files["tele.txt"]?.content || "");
+    const lines = (files["data.txt"]?.content || "").split("\n").filter(Boolean).map(l => l.split("\t"));
     const my = p.get("gr");
     const line = lines.find(l => l[0] === my) || lines[0];
-    if (!line) return false;
+    if (!line) { render(); return false; }
     const np = new URLSearchParams(line[1]);
-    if (Number(np.get("ts")) < Number(p.get("ts"))) return true;    // в ссылке данные свежее
-    if (line[0] !== my) for (const k of ["gr", "yt", "y0", "y1"]) { np.delete(k); if (p.has(k)) np.set(k, p.get(k)); }
-    for (const k of ["kb", "lv"]) if (p.has(k)) np.set(k, p.get(k));
-    p = np; live = true;
-    render();
-    return true;
+    if (Number(np.get("ts")) >= Number(p.get("ts") || 0)) {
+      if (line[0] !== my) for (const k of ["gr", "yt", "y0", "y1"]) { np.delete(k); if (p.has(k)) np.set(k, p.get(k)); }
+      for (const k of ["kb", "lv"]) if (p.has(k)) np.set(k, p.get(k));
+      p = np;
+    }
+    live = true; render(); return true;
   } catch { return false; }
 }
-
-// «Обновить»: подтянуть живые данные; если их нет — попросить бота (приложение закроется).
 async function refresh() {
-  tg?.MainButton?.showProgress?.();
+  $("ptr").textContent = "Обновляю…";
   const ok = await loadLive();
-  tg?.MainButton?.hideProgress?.();
+  $("ptr").style.transform = "translate(-50%,-40px)";
   if (ok) tg?.HapticFeedback?.notificationOccurred("success");
   else if (canSend) send({ a: "refresh" });
 }
-if (canSend || LV) {
-  if (tg?.MainButton && tg.platform !== "unknown") {
-    tg.MainButton.setParams({ text: "🔄 Обновить", is_visible: true });
-    tg.MainButton.onClick(refresh);
-  } else {
-    $("refreshInline").hidden = false;
-  }
-}
-$("refreshInline").onclick = refresh;
 
+// ---------- свайп вниз для обновления
+let pull = null;
+addEventListener("touchstart", e => { if (scrollY <= 0) pull = e.touches[0].clientY; }, { passive: true });
+addEventListener("touchmove", e => {
+  if (pull == null) return;
+  const dy = e.touches[0].clientY - pull;
+  if (dy > 0) { $("ptr").style.transform = `translate(-50%, ${Math.min(dy, 90) - 40}px)`; $("ptr").textContent = dy > 70 ? "↻ Отпустите" : "↓ Потяните, чтобы обновить"; }
+}, { passive: true });
+addEventListener("touchend", e => {
+  if (pull == null) return;
+  const dy = e.changedTouches[0].clientY - pull; pull = null;
+  if (dy > 70) refresh(); else $("ptr").style.transform = "translate(-50%,-40px)";
+});
+
+loadSettings();
 render();
 loadLive();
-setInterval(() => { if (document.visibilityState === "visible") loadLive(); else render(); }, 60000);
+setInterval(() => { if (document.visibilityState === "visible") loadLive(); }, 60000);
 setInterval(render, 30000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadLive(); });
 </script>
