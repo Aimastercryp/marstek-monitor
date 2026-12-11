@@ -180,6 +180,13 @@
   .ins span { color: var(--hint); font-size: 13px; }
   .empty { color: var(--hint); text-align: center; padding: 18px 8px; font-size: 14px; }
   #supCard .v, #enCard .v, #bCard .v, #vCard .v { font-size: 14px; }
+  .card { scroll-margin-top: 72px; }
+  .link { cursor: pointer; border-radius: 10px; margin: -6px; padding: 6px; transition: background .15s; }
+  .link:active { background: var(--card2); }
+  .link .hint { color: var(--chg); }
+  .toplist { margin-top: 10px; }
+  .toplist div { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; cursor: pointer; }
+  .toplist span:last-child { color: var(--hint); text-align: right; }
   .peak { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--card2); display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
   .peak b { font-size: 20px; font-variant-numeric: tabular-nums; }
   .peak .hint { flex: 1 1 100%; }
@@ -252,7 +259,7 @@
         <div><div class="hint">Off-grid (резервный выход)</div><div class="v num" id="dOff">—</div></div>
         <div><div class="hint">Режим</div><div class="v" id="dMode">—</div></div>
         <div><div class="hint">Розетка</div><div class="v" id="dSock">—</div></div>
-        <div id="dPeakRow" hidden><div class="hint">Пик розетки сегодня</div><div class="v" id="dPeak">—</div></div>
+        <div id="dPeakRow" class="link" role="button" hidden><div class="hint">Пик розетки сегодня ›</div><div class="v" id="dPeak">—</div></div>
       </div>
     </div>
   </section>
@@ -353,6 +360,17 @@
       <div class="bars two" id="eBars"></div>
       <div class="legend"><span><i style="background:var(--bat)"></i>от батареи</span><span><i style="background:var(--chg)"></i>зарядка от сети</span></div>
       <div class="hint" style="margin-top:6px">Общего потребления квартиры плата не видит: нет счётчика. Здесь — энергия батареи и одной розетки.</div>
+    </div>
+
+    <div class="card" id="pkCard" hidden>
+      <h3>Пики розетки</h3>
+      <div class="peak" id="pkToday" hidden></div>
+      <div class="hint" style="margin-top:12px" id="pkSub"></div>
+      <div class="bars" id="pkBars"></div>
+      <div class="axis"><span id="pkFrom"></span><span id="pkTo"></span></div>
+      <div class="dayinfo" id="pkInfo">Нажмите на столбик — покажу время и длительность пика</div>
+      <div class="toplist" id="pkTop"></div>
+      <div class="hint" style="margin-top:8px">Красная линия — постоянный предел резервного выхода. Пики считает плата с 12.12.2026; розетку она опрашивает раз в 5 с.</div>
     </div>
 
     <div class="card" id="bCard" hidden>
@@ -1134,6 +1152,7 @@ function renderPeriod(M) {
     const d = daysArr.find(x => x.z === today);
     $("enCard").hidden = !d; $("bCard").hidden = !d; $("vCard").hidden = true;
     if (d) { renderEnergy(aggZ(today, today), null, [], false); renderBat(aggZ(today, today), 1); }
+    renderPeaks(aggZ(today, today), today, today, 1);
     return;
   }
   $("aInfo").hidden = false;
@@ -1201,6 +1220,7 @@ function renderPeriod(M) {
     for (let h = 0; h < 24; h++) { const l = el("span"); l.textContent = h % 6 ? "" : h; hm.appendChild(l); }
   }
   renderEnergy(A, hasB ? B : null, items, len > 120, byZ, from, to);
+  renderPeaks(A, from, to, len);
   renderBat(A, len);
   // напряжение по дням
   $("vCard").hidden = !A.vn;
@@ -1218,7 +1238,7 @@ function renderPeriod(M) {
   }
 }
 function renderEnergy(A, B, items, monthly, byZ, from, to) {
-  peakBox($("ePeak"), A.pk, !!byZ && A.list.length > 1);
+  $("ePeak").hidden = true;
   $("eBo").textContent = kwhS(A.bo); $("eGi").textContent = kwhS(A.gi); $("eSo").textContent = A.sock ? kwhS(A.sock) : "—";
   $("eGiN").textContent = A.gin > 1 ? `ночью ${kwhS(A.gin)}` : "";
   const td = num("td"), tn = num("tn");
@@ -1229,6 +1249,49 @@ function renderEnergy(A, B, items, monthly, byZ, from, to) {
   if (!monthly) for (let z = from; z <= to; z++) { const d = byZ.get(z); it.push({ v: d ? d.bo : 0, v2: d ? d.gi : 0, label: dmZ(z) }); }
   else { const m = new Map(); for (let z = from; z <= to; z++) { const k = dateOfZ(z).slice(0, 7); if (!m.has(k)) m.set(k, { v: 0, v2: 0, label: k.slice(5) + "." + k.slice(2, 4) }); const d = byZ.get(z); if (d) { m.get(k).v += d.bo; m.get(k).v2 += d.gi; } } it = [...m.values()]; }
   bars($("eBars"), it, x => { $("aInfo"); $("eCost").textContent = `${x.label}: батарея отдала ${kwhS(x.v)}, зарядка от сети ${kwhS(x.v2)}`; }, true);
+}
+function renderPeaks(A, from, to, len) {
+  const tp = todayPeak();
+  const withPk = A.list.filter(d => d.pkW);
+  $("pkCard").hidden = !withPk.length && !tp;
+  if ($("pkCard").hidden) return;
+  peakBox($("pkToday"), tp, false);
+  const info = d => `${dmZ(d.z)}: пик ${W(d.pkW)} в ${hhmmM(d.pkMin)}, держался ${pkDurS(d.pkDur)}`;
+  if (len <= 1) { $("pkBars").innerHTML = ""; $("pkTop").innerHTML = ""; $("pkSub").textContent = ""; $("pkInfo").hidden = true; $("pkFrom").textContent = $("pkTo").textContent = ""; return; }
+  $("pkInfo").hidden = false;
+  const avg = withPk.length ? withPk.reduce((a, d) => a + d.pkW, 0) / withPk.length : 0;
+  const over = withPk.filter(d => d.pkW > S.maxW).length;
+  $("pkSub").textContent = withPk.length ? `Дней с данными: ${withPk.length} · средний дневной пик ${W(avg)}` + (over ? ` · выше ${W(S.maxW)}: ${over} дн.` : "") : "";
+  const byZ = new Map(A.list.map(d => [d.z, d]));
+  let items = [];
+  if (len <= 120) for (let z = from; z <= to; z++) { const d = byZ.get(z); items.push({ v: d ? d.pkW : 0, d, label: dmZ(z) }); }
+  else {
+    const m = new Map();
+    for (let z = from; z <= to; z++) { const k = dateOfZ(z).slice(0, 7); if (!m.has(k)) m.set(k, { v: 0, d: null, label: k.slice(5) + "." + k.slice(2, 4) }); const d = byZ.get(z); if (d && d.pkW > m.get(k).v) { m.get(k).v = d.pkW; m.get(k).d = d; } }
+    items = [...m.values()];
+  }
+  const box = $("pkBars"); box.innerHTML = "";
+  const top = Math.max(S.maxW * 1.05, ...items.map(x => x.v));
+  items.forEach(x => {
+    const b = el("div", "b" + (x.v > S.maxW ? " has" : ""));
+    const i = el("i", "", `height:${Math.max(3, x.v / top * 100)}%` + (!x.v ? ";background:#2c2c30" : x.v <= S.maxW ? ";background:var(--chg)" : ""));
+    b.appendChild(i);
+    b.onclick = () => { haptic(); box.querySelectorAll(".b").forEach(e => e.classList.toggle("sel", e === b));
+      $("pkInfo").innerHTML = x.d && x.d.pkW ? info(x.d) + peakVerdict(x.d) : `${x.label}: нет данных о пике`; };
+    box.appendChild(b);
+  });
+  box.style.position = "relative";
+  const ln = el("span", "", `position:absolute;left:0;right:0;bottom:${S.maxW / top * 100}%;border-top:1px dashed var(--bad);pointer-events:none`);
+  box.appendChild(ln);
+  $("pkFrom").textContent = items[0]?.label || ""; $("pkTo").textContent = items[items.length - 1]?.label || "";
+  $("pkInfo").textContent = "Нажмите на столбик — покажу время и длительность пика";
+  // самые мощные пики периода
+  const tl = $("pkTop"); tl.innerHTML = "";
+  [...withPk].sort((a, b) => b.pkW - a.pkW).slice(0, 5).forEach((d, k) => {
+    const r = el("div"); r.innerHTML = `<span>${k + 1}. <b>${W(d.pkW)}</b></span><span>${dmZ(d.z)} в ${hhmmM(d.pkMin)} · ${pkDurS(d.pkDur)}</span>`;
+    r.onclick = () => { haptic(); $("pkInfo").innerHTML = info(d) + peakVerdict(d); };
+    tl.appendChild(r);
+  });
 }
 function renderBat(A, len) {
   const cap = num("cap") || 5120;
@@ -1438,6 +1501,12 @@ function setTab(t) {
   try { sessionStorage.setItem("tab", t); } catch {}
 }
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => { haptic(); setTab(b.dataset.t); });
+$("dPeakRow").onclick = () => {
+  haptic(); setTab("an");
+  if (perN === "1" || perN === "c") document.querySelector('#perTabs [data-p="7"]').click(); else render();
+  const go = () => window.scrollTo({ top: $("pkCard").getBoundingClientRect().top + window.scrollY - 72, behavior: "instant" });
+  requestAnimationFrame(() => requestAnimationFrame(go)); setTimeout(go, 250);   // после перерисовки вкладки
+};
 try { const t = sessionStorage.getItem("tab"); if (t) setTab(t); } catch {}
 
 // ---------- живые данные из gist (lv = его id), раз в минуту
