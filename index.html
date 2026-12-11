@@ -411,8 +411,10 @@
           <div class="step"><button data-k="chargeW" data-d="-100">−</button><span class="num" id="vChargeW">—</span><button data-k="chargeW" data-d="100">+</button></div></div>
         <div class="set"><div>Обычная нагрузка<div class="hint">для прогноза, пока нет истории от батареи</div></div>
           <div class="step"><button data-k="defLoad" data-d="-25">−</button><span class="num" id="vDefLoad">—</span><button data-k="defLoad" data-d="25">+</button></div></div>
-        <div class="set"><div>Макс. нагрузка<div class="hint">предел резервного выхода</div></div>
+        <div class="set"><div>Макс. нагрузка<div class="hint">постоянно, резервный выход</div></div>
           <div class="step"><button data-k="maxW" data-d="-100">−</button><span class="num" id="vMaxW">—</span><button data-k="maxW" data-d="100">+</button></div></div>
+        <div class="set"><div>Пиковая мощность<div class="hint">кратковременно, до 10 с</div></div>
+          <div class="step"><button data-k="surgeW" data-d="-100">−</button><span class="num" id="vSurgeW">—</span><button data-k="surgeW" data-d="100">+</button></div></div>
       </div>
       <div class="hint" style="margin-top:6px">Сохраняется в вашем аккаунте Telegram.</div>
     </div>
@@ -519,8 +521,9 @@ function midnight(date) {   // эпоха полуночи этого дня п�
 const whenStr = ts => { const k = kyiv(ts), t = kyiv(nowS()); return hm(ts) + (k.date !== t.date ? ` ${dm(ts)}` : ""); };
 
 // ---------- настройки пользователя (Telegram CloudStorage, запасной вариант — localStorage)
-const SET_DEF = { reserve: 10, chargeW: 800, maxW: 2500, defLoad: 150 };
-const SET_LIM = { reserve: [0, 50], chargeW: [100, 2500], maxW: [300, 5000], defLoad: [20, 2000] };
+const SET_DEF = { reserve: 10, chargeW: 800, maxW: 2500, surgeW: 3500, defLoad: 150 };
+const SET_LIM = { reserve: [0, 50], chargeW: [100, 2500], maxW: [300, 5000], surgeW: [300, 8000], defLoad: [20, 2000] };
+const SURGE_S = 10;   // сколько секунд выход держит пиковую мощность
 let S = { ...SET_DEF };
 const cs = tg?.CloudStorage && tg.platform !== "unknown" ? tg.CloudStorage : null;
 function loadSettings() {
@@ -1092,8 +1095,19 @@ function peakBox(box, pk, withDate) {
   box.innerHTML = `<span class="hint" style="flex:none">Пик${withDate ? "" : " сегодня"}</span><b>${W(pk.pkW)}</b>` +
     `<span>${withDate ? dmZ(pk.z) + " " : ""}в ${hhmmM(pk.pkMin)}</span>` +
     `<div class="hint">Нагрузка держалась около пика (не ниже 80%) ${pkDurS(pk.pkDur)}.</div>` +
-    (pk.pkW > S.maxW ? `<div class="hint" style="color:var(--bad)">Это больше предела резервного выхода ${W(S.maxW)}: от батареи такую нагрузку она не потянет.</div>`
-      : pk.pkW > S.maxW * 0.8 ? `<div class="hint" style="color:var(--bat)">Близко к пределу резервного выхода ${W(S.maxW)} — при работе от батареи осторожнее.</div>` : "");
+    peakVerdict(pk);
+}
+// Оценка пика для работы от батареи: постоянно до maxW, кратковременно (до 10 с) до surgeW.
+// Длительность — время около пика, плата опрашивает розетку раз в 5 с, поэтому точность ±5 с.
+function peakVerdict(pk) {
+  const box = (col, t) => `<div class="hint" style="color:var(--${col})">${t}</div>`;
+  if (pk.pkW > S.surgeW) return box("bad", `Выше даже пиковой мощности ${W(S.surgeW)} — от батареи выход такое не выдержит.`);
+  if (pk.pkW > S.maxW && pk.pkDur <= SURGE_S + 5)
+    return box("bat", `Короткий бросок: выше постоянных ${W(S.maxW)}, но в пределах пиковых ${W(S.surgeW)} до ${SURGE_S} с — от батареи выдержит.`);
+  if (pk.pkW > S.maxW)
+    return box("bad", `Выше постоянных ${W(S.maxW)} дольше ${SURGE_S} с — от батареи выход может отключиться по перегрузке. Со светом это не страшно.`);
+  if (pk.pkW > S.maxW * 0.8) return box("bat", `Близко к постоянному пределу ${W(S.maxW)} — на батарее не добавляйте мощных приборов.`);
+  return box("grid", `В пределах ${W(S.maxW)} — от батареи выход справится.`);
 }
 const kwhS = wh => `${(wh / 1000).toFixed(wh >= 10000 ? 1 : 2)} кВт·ч`;
 
@@ -1262,7 +1276,7 @@ function renderControl(M) {
   }
   $("vReserve").textContent = `${S.reserve}%`;
   $("vChargeW").textContent = W(S.chargeW);
-  $("vMaxW").textContent = W(S.maxW);
+  $("vMaxW").textContent = W(S.maxW); $("vSurgeW").textContent = W(S.surgeW);
   $("vDefLoad").textContent = W(S.defLoad);
   $("batInfo").hidden = !M.bat;
   const MODES = { Auto: "Собственное потребление", AI: "ИИ", Manual: "UPS / Ручной", Passive: "Пассивный" };
@@ -1390,7 +1404,7 @@ function renderCalc(M) {
   const a = autonomy(M, total);
   const over = total > S.maxW;
   const lossH = total / 0.9 / M.cap * 100;
-  $("calcOut").innerHTML = `${M.loadKnown ? "Сейчас" : "Обычно"} ${W(base)} + приборы ${W(add)} = <b>${W(total)}</b>${over ? ` — <span style="color:var(--bad)">больше предела ${W(S.maxW)}, риск перегрузки инвертора</span>` : total > S.maxW * 0.8 ? ` — <span style="color:var(--bat)">близко к пределу ${W(S.maxW)}</span>` : ""}.<br>` +
+  $("calcOut").innerHTML = `${M.loadKnown ? "Сейчас" : "Обычно"} ${W(base)} + приборы ${W(add)} = <b>${W(total)}</b>${over ? ` — <span style="color:var(--bad)">больше постоянных ${W(S.maxW)}: от батареи так можно только кратковременно (до ${W(S.surgeW)}, до ${SURGE_S} с), дольше — перегрузка</span>` : total > S.maxW * 0.8 ? ` — <span style="color:var(--bat)">близко к постоянному пределу ${W(S.maxW)}</span>` : ""}.<br>` +
     `От батареи: <b>−${lossH.toFixed(1)}% заряда в час</b>, хватит на <b>${a == null ? "∞" : dur(a)}</b> (до резерва ${S.reserve}%).<br>` +
     `Типичный расход этих приборов за день ~${KWH(whDay)} = ${(whDay / M.cap * 100).toFixed(0)}% батареи.`;
 }
