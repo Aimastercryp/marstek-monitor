@@ -180,6 +180,9 @@
   .ins span { color: var(--hint); font-size: 13px; }
   .empty { color: var(--hint); text-align: center; padding: 18px 8px; font-size: 14px; }
   #supCard .v, #enCard .v, #bCard .v, #vCard .v { font-size: 14px; }
+  .peak { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--card2); display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .peak b { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .peak .hint { flex: 1 1 100%; }
   .inp { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font: inherit; color-scheme: dark; }
   .dl { font-size: 11px; margin-top: 2px; color: var(--hint); }
   .dl.up { color: var(--bad); } .dl.down { color: var(--grid); }
@@ -249,6 +252,7 @@
         <div><div class="hint">Off-grid (резервный выход)</div><div class="v num" id="dOff">—</div></div>
         <div><div class="hint">Режим</div><div class="v" id="dMode">—</div></div>
         <div><div class="hint">Розетка</div><div class="v" id="dSock">—</div></div>
+        <div id="dPeakRow" hidden><div class="hint">Пик розетки сегодня</div><div class="v" id="dPeak">—</div></div>
       </div>
     </div>
   </section>
@@ -344,6 +348,7 @@
         <div><div class="hint">Зарядка от сети</div><div class="v num" id="eGi">—</div><div class="dl" id="eGiN"></div></div>
         <div><div class="hint">Розетка</div><div class="v num" id="eSo">—</div></div>
       </div>
+      <div class="peak" id="ePeak" hidden></div>
       <div class="hint" style="margin-top:8px" id="eCost"></div>
       <div class="bars two" id="eBars"></div>
       <div class="legend"><span><i style="background:var(--bat)"></i>от батареи</span><span><i style="background:var(--chg)"></i>зарядка от сети</span></div>
@@ -388,6 +393,7 @@
         <div><div class="hint">Сегодня</div><div class="v num" id="eDay">—</div></div>
         <div><div class="hint">За месяц</div><div class="v num" id="eMonth">—</div></div>
       </div>
+      <div class="peak" id="sockPeak" hidden></div>
       <button class="btn" id="sockBtn" style="margin-top:14px" hidden>—</button>
       <div class="toggle" id="autoRow" hidden>
         <div class="txt"><b>Авто</b><div class="hint" id="autoText"></div></div>
@@ -546,7 +552,8 @@ function parseDays(txt) {
     const [h, rest] = l.split(":"); const f = rest.split(".");
     const n = i => Number(f[i]);
     return { z: Number(h.slice(1)), off: n(0), cnt: n(1), max: n(2), short: n(3), bo: n(4), gi: n(5), gin: n(6), sock: n(7),
-             vmin: n(8) || null, vmax: n(9) || null, vavg: n(10) || null, soc: n(11) >= 0 ? n(11) : null, t: n(12) || null, mask: parseInt(f[13] || "0", 16) };
+             vmin: n(8) || null, vmax: n(9) || null, vavg: n(10) || null, soc: n(11) >= 0 ? n(11) : null, t: n(12) || null, mask: parseInt(f[13] || "0", 16),
+             pkW: n(14) || 0, pkMin: n(15) || 0, pkDur: n(16) || 0 };
   });
 }
 function parseTele(txt) {
@@ -788,6 +795,7 @@ function renderHome(M, F, ev) {
   $("dOff").textContent = W(M.ofg);
   const MODES = { Auto: "Собств. потребление", AI: "ИИ", Manual: "UPS / Ручной", Passive: "Пассивный" };
   $("dMode").textContent = MODES[M.mode] || M.mode || "—";
+  { const pk = todayPeak(); $("dPeakRow").hidden = !pk; if (pk) $("dPeak").textContent = `${W(pk.pkW)} в ${hhmmM(pk.pkMin)}, ${pkDurS(pk.pkDur)}`; }
   $("dSock").textContent = M.sk === "1" ? `вкл · ${W(M.sp)}` : M.sk === "0" ? "выключена" : M.sk === "u" ? "не отвечает" : "—";
 }
 
@@ -1037,12 +1045,13 @@ function perRange() {
   return [today - Number(perN) + 1, today];
 }
 function aggZ(from, to) {
-  const a = { n: 0, off: 0, cnt: 0, max: 0, short: 0, bo: 0, gi: 0, gin: 0, sock: 0, vmin: Infinity, vmax: 0, vs: 0, vn: 0, soc: 101, t: -99, list: [] };
+  const a = { n: 0, off: 0, cnt: 0, max: 0, short: 0, bo: 0, gi: 0, gin: 0, sock: 0, vmin: Infinity, vmax: 0, vs: 0, vn: 0, soc: 101, t: -99, pk: null, list: [] };
   for (const d of daysArr) {
     if (d.z < from || d.z > to) continue;
     a.n++; a.list.push(d);
     a.off += d.off; a.cnt += d.cnt; a.short += d.short; a.max = Math.max(a.max, d.max);
     a.bo += d.bo; a.gi += d.gi; a.gin += d.gin; a.sock += d.sock;
+    if (d.pkW && (!a.pk || d.pkW > a.pk.pkW)) a.pk = d;
     if (d.vmin) { a.vmin = Math.min(a.vmin, d.vmin); a.vmax = Math.max(a.vmax, d.vmax); a.vs += d.vavg; a.vn++; }
     if (d.soc != null) a.soc = Math.min(a.soc, d.soc);
     if (d.t != null) a.t = Math.max(a.t, d.t);
@@ -1066,6 +1075,21 @@ function bars(box, items, onTap, two) {
     b.onclick = () => { perSel = i; haptic(); onTap(x, i); box.querySelectorAll(".b").forEach((e, k) => e.classList.toggle("sel", k === i)); };
     box.appendChild(b);
   });
+}
+const hhmmM = m => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const pkDurS = s => s < 90 ? `${s} с` : dur(s);
+function todayPeak() {   // пик розетки сегодня: из данных платы (pk=Вт.минута.сек), иначе из архива
+  const v = (p.get("pk") || "").split(".").map(Number);
+  if (v[0] > 0) return { pkW: v[0], pkMin: v[1] || 0, pkDur: v[2] || 0 };
+  const d = daysArr.find(x => x.z === zOf(kyiv(nowS()).date));
+  return d && d.pkW ? d : null;
+}
+function peakBox(box, pk, withDate) {
+  box.hidden = !pk;
+  if (!pk) return;
+  box.innerHTML = `<span class="hint" style="flex:none">Пик${withDate ? "" : " сегодня"}</span><b>${W(pk.pkW)}</b>` +
+    `<span>${withDate ? dmZ(pk.z) + " " : ""}в ${hhmmM(pk.pkMin)}</span>` +
+    `<div class="hint">Нагрузка держалась около пика (не ниже 80%) ${pkDurS(pk.pkDur)}${pk.pkW > S.maxW * 0.8 ? ` — близко к пределу инвертора ${W(S.maxW)}` : ""}</div>`;
 }
 const kwhS = wh => `${(wh / 1000).toFixed(wh >= 10000 ? 1 : 2)} кВт·ч`;
 
@@ -1123,7 +1147,8 @@ function renderPeriod(M) {
   perSel = null;
   bars($("aBars"), items, x => {
     $("aInfo").textContent = x.z != null ? (!x.d ? `${x.label}: нет данных` : !x.d.off ? `${x.label}: свет был весь день` :
-      `${x.label}: без света ${dur(x.d.off)} · отключений ${x.d.cnt} · самое долгое ${dur(x.d.max * 60)}`)
+      `${x.label}: без света ${dur(x.d.off)} · отключений ${x.d.cnt} · самое долгое ${dur(x.d.max * 60)}`) +
+      (x.d && x.d.pkW ? ` · пик розетки ${W(x.d.pkW)} в ${hhmmM(x.d.pkMin)}` : "")
       : `${x.label}: без света ${dur(x.v * 60)} · отключений ${x.cnt} · дней с данными ${x.n}`;
   });
   $("aFrom").textContent = items[0]?.label || ""; $("aTo").textContent = items[items.length - 1]?.label || "";
@@ -1175,6 +1200,7 @@ function renderPeriod(M) {
   }
 }
 function renderEnergy(A, B, items, monthly, byZ, from, to) {
+  peakBox($("ePeak"), A.pk, !!byZ && A.list.length > 1);
   $("eBo").textContent = kwhS(A.bo); $("eGi").textContent = kwhS(A.gi); $("eSo").textContent = A.sock ? kwhS(A.sock) : "—";
   $("eGiN").textContent = A.gin > 1 ? `ночью ${kwhS(A.gin)}` : "";
   const td = num("td"), tn = num("tn");
@@ -1219,6 +1245,7 @@ function renderControl(M) {
     $("sockW").textContent = sk === "1" ? W(M.sp) : "—";
     $("sockV").textContent = M.v ? `${M.v} В` : "—";
     const kwh = v => v == null ? "—" : `${v.toFixed(v < 10 ? 2 : 1)} кВт·ч`;
+    peakBox($("sockPeak"), todayPeak(), false);
     $("eDay").textContent = kwh(num("ed")); $("eMonth").textContent = kwh(num("em"));
     const btn = $("sockBtn");
     btn.hidden = !canSend; btn.disabled = sk === "u";
