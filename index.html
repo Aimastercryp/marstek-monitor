@@ -1511,16 +1511,21 @@ try { const t = sessionStorage.getItem("tab"); if (t) setTab(t); } catch {}
 
 // ---------- живые данные из gist (lv = его id), раз в минуту
 const LV = p.get("lv");
+// Файлы берём напрямую (gist.githubusercontent.com): у API GitHub без входа лимит 60 запросов в час
+// на IP, и приложение, открытое на час, его выбирает. Метка t= обходит кэш CDN (5 мин).
+const GIST_RAW = `https://gist.githubusercontent.com/Aimastercryp/${LV}/raw/`;
+async function rawFile(name, t) {
+  try { const r = await fetch(`${GIST_RAW}${name}?t=${t}`, { cache: "no-store" }); return r.ok ? await r.text() : null; } catch { return null; }
+}
 async function loadLive() {
   if (!LV || !/^[0-9a-f]+$/i.test(LV)) return false;
   try {
-    const r = await fetch(`https://api.github.com/gists/${LV}`, { cache: "no-store" });
-    if (!r.ok) return false;
-    const files = (await r.json()).files || {};
-    tele = parseTele(files["tele.txt"]?.content || "");
-    daysArr = parseDays(files["days.txt"]?.content);
-    csvUrl = files["days.csv"]?.raw_url || null;
-    const lines = (files["data.txt"]?.content || "").split("\n").filter(Boolean).map(l => l.split("\t"));
+    const t = Date.now();
+    const [data, teleTxt, daysTxt] = await Promise.all([rawFile("data.txt", t), rawFile("tele.txt", t), rawFile("days.txt", t)]);
+    if (data == null) return false;
+    if (teleTxt != null) tele = parseTele(teleTxt);
+    if (daysTxt != null) { daysArr = parseDays(daysTxt); csvUrl = GIST_RAW + "days.csv"; }
+    const lines = data.split("\n").filter(Boolean).map(l => l.split("\t"));
     const my = p.get("gr");
     const line = lines.find(l => l[0] === my) || lines[0];
     if (!line) { render(); return false; }
@@ -1537,8 +1542,9 @@ async function refresh() {
   $("ptr").textContent = "Обновляю…";
   const ok = await loadLive();
   $("ptr").style.transform = "translate(-50%,-40px)";
+  // боту при свайпе ничего не отправляем — только перечитываем данные
   if (ok) tg?.HapticFeedback?.notificationOccurred("success");
-  else if (canSend) send({ a: "refresh" });
+  else { tg?.HapticFeedback?.notificationOccurred("error"); $("ptr").textContent = "Нет связи — попробуйте позже"; $("ptr").style.transform = "translate(-50%,10px)"; setTimeout(() => $("ptr").style.transform = "translate(-50%,-40px)", 2000); }
 }
 
 // ---------- свайп вниз для обновления
