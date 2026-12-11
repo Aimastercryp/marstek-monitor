@@ -173,10 +173,25 @@
   /* AI */
   .ins { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
   .ins:first-of-type { border-top: 0; }
+  .lrow { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .lrow button { color: var(--bad); font-size: 18px; padding: 0 6px; }
   .ins .e { font-size: 22px; line-height: 1.2; }
   .ins b { display: block; font-weight: 600; }
   .ins span { color: var(--hint); font-size: 13px; }
   .empty { color: var(--hint); text-align: center; padding: 18px 8px; font-size: 14px; }
+  #supCard .v, #enCard .v, #bCard .v, #vCard .v { font-size: 14px; }
+  .inp { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font: inherit; color-scheme: dark; }
+  .dl { font-size: 11px; margin-top: 2px; color: var(--hint); }
+  .dl.up { color: var(--bad); } .dl.down { color: var(--grid); }
+  .bars.two .b { gap: 1px; }
+  .bars.two .b > i { background: var(--bat); } .bars.two .b > i + i { background: var(--chg); }
+  .cal { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); grid-auto-columns: max-content; justify-content: start; gap: 3px; overflow-x: auto; padding-bottom: 2px; }
+  .cal.big { gap: 5px; } .cal.big i { width: 26px; height: 26px; border-radius: 6px; }
+  .cal i { display: block; width: 13px; height: 13px; border-radius: 3px; background: #1f1f23; cursor: pointer; }
+  .cal i.ok { background: color-mix(in srgb, var(--grid) 35%, #1f1f23); }
+  .hm { display: grid; grid-template-columns: 22px repeat(24, 1fr); gap: 2px; font-size: 9px; color: var(--dim); align-items: center; }
+  .hm i { height: 12px; border-radius: 2px; background: #1f1f23; }
+  .seg2#perTabs button { padding: 0 6px; }
   .foot { text-align: center; color: var(--dim); font-size: 12px; margin: 8px 0 4px; }
 </style>
 </head>
@@ -296,21 +311,70 @@
       <div class="chart" id="voltChart"></div>
     </div>
 
-    <div class="card" id="statCard" hidden>
-      <div class="row"><h3>Отключения</h3><div class="seg2" id="statTabs"><button data-n="7" class="cur">7 дней</button><button data-n="30">30 дней</button></div></div>
+    <div class="card" id="perCard">
+      <div class="seg2" id="perTabs"><button data-p="1">24 ч</button><button data-p="7" class="cur">7 д</button><button data-p="30">30 д</button><button data-p="90">90 д</button><button data-p="365">Год</button><button data-p="c">Период</button></div>
+      <div class="row" id="perCustom" style="margin-top:10px" hidden>
+        <input type="date" id="perFrom" class="inp"><span class="hint">—</span><input type="date" id="perTo" class="inp">
+      </div>
+      <div class="hint" style="margin-top:8px" id="perTitle"></div>
+    </div>
+
+    <div class="card" id="supCard" hidden>
+      <h3>Электроснабжение</h3>
       <div class="grid3">
-        <div><div class="hint">Без света</div><div class="v num" id="stOff">—</div></div>
-        <div><div class="hint">Отключений</div><div class="v num" id="stCnt">—</div></div>
-        <div><div class="hint">Самое долгое</div><div class="v num" id="stMax">—</div></div>
+        <div><div class="hint">Со светом</div><div class="v num" id="aOn">—</div></div>
+        <div><div class="hint">Без света</div><div class="v num" id="aOff">—</div><div class="dl" id="aOffD"></div></div>
+        <div><div class="hint">Доступность</div><div class="v num" id="aAv">—</div></div>
+        <div><div class="hint">Отключений</div><div class="v num" id="aCnt">—</div><div class="dl" id="aCntD"></div></div>
+        <div><div class="hint">В среднем</div><div class="v num" id="aAvg">—</div></div>
+        <div><div class="hint">Самое долгое</div><div class="v num" id="aMax">—</div></div>
       </div>
-      <div class="grid3" style="margin-top:8px">
-        <div><div class="hint">Доступность сети</div><div class="v num" id="stAvail">—</div></div>
-        <div><div class="hint">В среднем</div><div class="v num" id="stAvg">—</div></div>
-        <div><div class="hint">Дней без света</div><div class="v num" id="stDays">—</div></div>
+      <div class="hint" style="margin-top:8px" id="aShort"></div>
+      <div class="bars" id="aBars"></div>
+      <div class="axis"><span id="aFrom"></span><span id="aTo"></span></div>
+      <div class="dayinfo" id="aInfo">Нажмите на столбик</div>
+      <div id="calWrap" hidden><div class="hint" style="margin:14px 0 6px">Календарь отключений</div><div class="cal" id="cal"></div></div>
+      <div id="hmWrap" hidden><div class="hint" style="margin:14px 0 6px">В какие часы чаще нет света</div><div class="hm" id="hm"></div></div>
+    </div>
+
+    <div class="card" id="enCard" hidden>
+      <h3>Энергия</h3>
+      <div class="grid3">
+        <div><div class="hint">Отдала батарея</div><div class="v num" id="eBo">—</div></div>
+        <div><div class="hint">Зарядка от сети</div><div class="v num" id="eGi">—</div><div class="dl" id="eGiN"></div></div>
+        <div><div class="hint">Розетка</div><div class="v num" id="eSo">—</div></div>
       </div>
-      <div class="bars" id="bars"></div>
-      <div class="axis"><span id="barsFrom"></span><span>сегодня</span></div>
-      <div class="dayinfo" id="dayInfo">Нажмите на столбик, чтобы увидеть день</div>
+      <div class="hint" style="margin-top:8px" id="eCost"></div>
+      <div class="bars two" id="eBars"></div>
+      <div class="legend"><span><i style="background:var(--bat)"></i>от батареи</span><span><i style="background:var(--chg)"></i>зарядка от сети</span></div>
+      <div class="hint" style="margin-top:6px">Общего потребления квартиры плата не видит: нет счётчика. Здесь — энергия батареи и одной розетки.</div>
+    </div>
+
+    <div class="card" id="bCard" hidden>
+      <h3>Батарея</h3>
+      <div class="grid3">
+        <div><div class="hint">Экв. полных циклов</div><div class="v num" id="bCyc">—</div></div>
+        <div><div class="hint">Мин. заряд</div><div class="v num" id="bMin">—</div></div>
+        <div><div class="hint">Макс. температура</div><div class="v num" id="bT">—</div></div>
+      </div>
+      <div class="hint" style="margin-top:8px" id="bNote"></div>
+    </div>
+
+    <div class="card" id="vCard" hidden>
+      <h3>Напряжение</h3>
+      <div class="grid3">
+        <div><div class="hint">Минимум</div><div class="v num" id="vMn">—</div></div>
+        <div><div class="hint">Максимум</div><div class="v num" id="vMx">—</div></div>
+        <div><div class="hint">Среднее</div><div class="v num" id="vAv">—</div></div>
+      </div>
+      <div class="chart" id="vChart"></div>
+      <div class="hint" style="margin-top:6px" id="vNote"></div>
+    </div>
+
+    <div class="card" id="expCard" hidden>
+      <h3>Экспорт</h3>
+      <div class="hint" style="margin:4px 0 12px">Весь архив по дням — таблица CSV, открывается в Excel и Google Таблицах.</div>
+      <button class="btn" id="csvBtn">Скачать CSV для Excel</button>
     </div>
   </section>
 
@@ -347,6 +411,19 @@
       <div class="hint" style="margin-top:6px">Сохраняется в вашем аккаунте Telegram.</div>
     </div>
 
+    <div class="card" id="repCard">
+      <h3>Отчёты в Telegram и тариф</h3>
+      <div class="toggle" data-r="d" style="border-top:0;margin-top:4px"><div class="txt"><b>Ежедневный</b><div class="hint">в 08:00 за вчера + график на сегодня</div></div><div class="sw"></div></div>
+      <div class="toggle" data-r="w"><div class="txt"><b>Еженедельный</b><div class="hint">по понедельникам, сравнение с прошлой неделей</div></div><div class="sw"></div></div>
+      <div class="toggle" data-r="m"><div class="txt"><b>Ежемесячный</b><div class="hint">1-го числа за прошлый месяц</div></div><div class="sw"></div></div>
+      <div class="row" style="gap:8px;margin-top:14px">
+        <label style="flex:1"><div class="hint">День, грн/кВт·ч</div><input class="inp" id="tD" type="number" step="0.01" inputmode="decimal" style="width:100%;margin-top:4px"></label>
+        <label style="flex:1"><div class="hint">Ночь (23–07)</div><input class="inp" id="tN" type="number" step="0.01" inputmode="decimal" style="width:100%;margin-top:4px"></label>
+      </div>
+      <button class="btn" id="repSave" style="margin-top:12px" hidden>Сохранить на плате</button>
+      <div class="hint" style="margin-top:8px" id="repHint"></div>
+    </div>
+
     <div class="card" id="batInfo" hidden>
       <h3>Батарея Venus E</h3>
       <div class="kv">
@@ -369,6 +446,20 @@
       <div class="hint" style="margin-top:4px">Сколько продержится батарея, если добавить прибор.</div>
       <div class="chips" id="appl" style="grid-template-columns:repeat(3,1fr)"></div>
       <div class="dayinfo" id="calcOut">Выберите приборы</div>
+      <div class="hint" style="margin:14px 0 6px">Свой прибор</div>
+      <div class="row" style="gap:6px">
+        <input class="inp" id="cName" placeholder="Название" maxlength="16" style="flex:2">
+        <input class="inp" id="cW" type="number" inputmode="numeric" placeholder="Вт" style="flex:1">
+        <input class="inp" id="cH" type="number" inputmode="decimal" placeholder="ч/день" style="flex:1">
+      </div>
+      <button class="btn" id="cAdd" style="margin-top:8px;min-height:42px;font-size:15px;background:var(--card2)">Добавить прибор</button>
+      <div id="customList"></div>
+      <div class="hint" style="margin:14px 0 6px">Сохранённые наборы</div>
+      <div class="row" style="gap:6px">
+        <input class="inp" id="scName" placeholder="Название набора, напр. «Ночь»" maxlength="20">
+        <button class="btn" id="scSave" style="width:auto;padding:0 14px;min-height:40px;font-size:14px;background:var(--card2)">Сохранить</button>
+      </div>
+      <div class="chips" id="scList" style="grid-template-columns:repeat(2,1fr)"></div>
     </div>
     <div class="foot">Ответы языковой модели на вопросы появятся после подключения ключа Claude API.</div>
   </section>
@@ -428,7 +519,7 @@ let S = { ...SET_DEF };
 const cs = tg?.CloudStorage && tg.platform !== "unknown" ? tg.CloudStorage : null;
 function loadSettings() {
   try { Object.assign(S, JSON.parse(localStorage.getItem("mset") || "{}")); } catch {}
-  cs?.getItem("mset", (e, v) => { if (!e && v) { try { Object.assign(S, JSON.parse(v)); render(); } catch {} } });
+  cs?.getItem("mset", (e, v) => { if (!e && v) { try { Object.assign(S, JSON.parse(v)); const ab = document.getElementById("appl"); if (ab) ab.innerHTML = ""; render(); } catch {} } });
 }
 function saveSettings() {
   const v = JSON.stringify(S);
@@ -446,6 +537,18 @@ const haptic = () => tg?.HapticFeedback?.selectionChanged();
 
 // ================================================================ данные
 let tele = [];   // [{t, soc, g, ofg, ong, v}] по 5 минут за 48 ч
+let daysArr = [], csvUrl = null;   // архив по дням (до 400 дней) и ссылка на CSV
+const zOf = date => { const [y, m, d] = date.split("-").map(Number); return Math.round(Date.UTC(y, m - 1, d) / 86400000); };
+const dateOfZ = z => new Date(z * 86400000).toISOString().slice(0, 10);
+const dmZ = z => { const s = dateOfZ(z); return `${s.slice(8)}.${s.slice(5, 7)}`; };
+function parseDays(txt) {
+  return (txt || "").split("\n").filter(l => l[0] === "D").map(l => {
+    const [h, rest] = l.split(":"); const f = rest.split(".");
+    const n = i => Number(f[i]);
+    return { z: Number(h.slice(1)), off: n(0), cnt: n(1), max: n(2), short: n(3), bo: n(4), gi: n(5), gin: n(6), sock: n(7),
+             vmin: n(8) || null, vmax: n(9) || null, vavg: n(10) || null, soc: n(11) >= 0 ? n(11) : null, t: n(12) || null, mask: parseInt(f[13] || "0", 16) };
+  });
+}
 function parseTele(txt) {
   if (!txt || txt[0] !== "T") return [];
   const nl = txt.indexOf("\n"), first = Number(txt.slice(1, nl));
@@ -838,7 +941,10 @@ function lineChart(box, series, o) {
   for (const b of o.bands || []) { const a = Math.max(b.s, o.t0), e = Math.min(b.e, o.t1); if (e > a) s += `<rect x="${xs(a)}" y="${T}" width="${xs(e) - xs(a)}" height="${Ht - T - B}" fill="var(--bad)" opacity=".16"/>`; }
   for (let i = 0; i <= 4; i++) { const v = o.min + (o.max - o.min) * i / 4, y = ys(v); s += `<line class="gl" x1="${L}" x2="${Wd - Rr}" y1="${y}" y2="${y}"/><text class="gt" x="${L - 4}" y="${y + 3}" text-anchor="end">${Math.round(v)}${o.unit || ""}</text>`; }
   const span = o.t1 - o.t0, stepH = span > 30 * 3600 ? 12 : 6;
-  for (let t = Math.ceil(o.t0 / 3600) * 3600; t <= o.t1; t += 3600) {
+  if (o.days) {   // подписи датами
+    const nd = Math.round(span / 86400), every = Math.max(1, Math.ceil(nd / 6));
+    for (let k = 0; k < nd; k += every) { const t = o.t0 + k * 86400 + 43200; s += `<text class="gt" x="${xs(t)}" y="${Ht - 4}" text-anchor="middle">${dm(t)}</text>`; }
+  } else for (let t = Math.ceil(o.t0 / 3600) * 3600; t <= o.t1; t += 3600) {
     const hh = Math.floor(kyiv(t).min / 60); if (hh % stepH) continue;
     s += `<text class="gt" x="${xs(t)}" y="${Ht - 4}" text-anchor="middle">${String(hh).padStart(2, "0")}</text>`;
   }
@@ -913,44 +1019,195 @@ function renderAnalytics(M, F) {
     const dev = vs.filter(v => v < 207 || v > 253).length;
     $("voltSum").textContent = `${mn}–${mx} В · ср. ${Math.round(avg)}` + (dev ? ` · вне нормы ${dur(dev * 300)}` : "");
   }
-  renderStats();
+  renderPeriod(M);
 }
 document.querySelectorAll("#fcScn button").forEach(b => b.onclick = () => {
   fcScn = b.dataset.s; document.querySelectorAll("#fcScn button").forEach(x => x.classList.toggle("cur", x === b)); haptic(); render();
 });
 
-// статистика по дням: st = 30 значений «мин.отключений.самое_долгое» от старого к сегодняшнему
-let statN = 7, statSel = null;
-function renderStats() {
-  $("statCard").hidden = !p.has("st");
-  if (!p.has("st")) return;
-  const days = p.get("st").split(",").map((x, i) => { const [m, c, mx] = x ? x.split(".").map(Number) : [0, 0, 0]; return { m, c, mx, ago: 29 - i }; });
-  const sl = days.slice(-statN);
-  const sum = sl.reduce((a, d) => a + d.m, 0), cnt = sl.reduce((a, d) => a + d.c, 0), mx = Math.max(0, ...sl.map(d => d.mx));
-  const todayMin = kyiv(nowS()).min, totalMin = (statN - 1) * 1440 + todayMin;
-  $("stOff").textContent = sum ? dur(sum * 60) : "0";
-  $("stCnt").textContent = cnt;
-  $("stMax").textContent = mx ? dur(mx * 60) : "—";
-  $("stAvail").textContent = `${(100 - sum / totalMin * 100).toFixed(1)}%`;
-  $("stAvg").textContent = cnt ? dur(sum / cnt * 60) : "—";
-  $("stDays").textContent = sl.filter(d => d.m).length;
-  const top = Math.max(60, ...sl.map(d => d.m));
-  const box = $("bars"); box.innerHTML = "";
-  const dayName = ago => ago === 0 ? "Сегодня" : ago === 1 ? "Вчера" : dm(nowS() - ago * 86400);
-  for (const d of sl) {
-    const b = el("div", "b" + (d.m ? " has" : "") + (statSel === d.ago ? " sel" : ""));
-    b.appendChild(el("i", "", `height:${Math.max(3, d.m / top * 100)}%`));
-    b.onclick = () => { statSel = d.ago; haptic(); renderStats(); };
-    box.appendChild(b);
+// ---------- аналитика за период по архиву дней
+let perN = "7", perSel = null;
+function perRange() {
+  const today = zOf(kyiv(nowS()).date);
+  if (perN === "c") {
+    const a = $("perFrom").value, b = $("perTo").value;
+    if (a && b) { const f = zOf(a), t = Math.min(zOf(b), today); return f <= t ? [f, t] : [t, f]; }
+    return [today - 6, today];
   }
-  $("barsFrom").textContent = dayName(statN - 1);
-  const sd = sl.find(d => d.ago === statSel);
-  $("dayInfo").textContent = !sd ? "Нажмите на столбик, чтобы увидеть день" : !sd.m ? `${dayName(sd.ago)}: свет был весь день`
-    : `${dayName(sd.ago)}: без света ${dur(sd.m * 60)} · отключений ${sd.c} · самое долгое ${dur(sd.mx * 60)}`;
+  return [today - Number(perN) + 1, today];
 }
-document.querySelectorAll("#statTabs button").forEach(b => b.onclick = () => {
-  statN = Number(b.dataset.n); statSel = null; document.querySelectorAll("#statTabs button").forEach(x => x.classList.toggle("cur", x === b)); haptic(); renderStats();
+function aggZ(from, to) {
+  const a = { n: 0, off: 0, cnt: 0, max: 0, short: 0, bo: 0, gi: 0, gin: 0, sock: 0, vmin: Infinity, vmax: 0, vs: 0, vn: 0, soc: 101, t: -99, list: [] };
+  for (const d of daysArr) {
+    if (d.z < from || d.z > to) continue;
+    a.n++; a.list.push(d);
+    a.off += d.off; a.cnt += d.cnt; a.short += d.short; a.max = Math.max(a.max, d.max);
+    a.bo += d.bo; a.gi += d.gi; a.gin += d.gin; a.sock += d.sock;
+    if (d.vmin) { a.vmin = Math.min(a.vmin, d.vmin); a.vmax = Math.max(a.vmax, d.vmax); a.vs += d.vavg; a.vn++; }
+    if (d.soc != null) a.soc = Math.min(a.soc, d.soc);
+    if (d.t != null) a.t = Math.max(a.t, d.t);
+  }
+  return a;
+}
+function delta(el2, cur, prev, fmt, goodDown = true) {
+  if (prev == null) { el2.textContent = ""; return; }
+  const d = cur - prev;
+  if (Math.abs(d) < 1e-9) { el2.className = "dl"; el2.textContent = "= прошлому"; return; }
+  el2.className = "dl " + ((d > 0) === goodDown ? "up" : "down");
+  el2.textContent = `${d > 0 ? "▲" : "▼"} ${fmt(Math.abs(d))}`;
+}
+function bars(box, items, onTap, two) {
+  box.innerHTML = "";
+  const top = Math.max(1e-9, ...items.map(x => Math.max(x.v, x.v2 || 0)));
+  items.forEach((x, i) => {
+    const b = el("div", "b" + (x.v > 0 && !two ? " has" : "") + (perSel === i ? " sel" : ""));
+    b.appendChild(el("i", "", `height:${Math.max(3, x.v / top * 100)}%`));
+    if (two) b.appendChild(el("i", "", `height:${Math.max(3, (x.v2 || 0) / top * 100)}%`));
+    b.onclick = () => { perSel = i; haptic(); onTap(x, i); box.querySelectorAll(".b").forEach((e, k) => e.classList.toggle("sel", k === i)); };
+    box.appendChild(b);
+  });
+}
+const kwhS = wh => `${(wh / 1000).toFixed(wh >= 10000 ? 1 : 2)} кВт·ч`;
+
+function renderPeriod(M) {
+  const is24 = perN === "1";
+  $("perCustom").hidden = perN !== "c";
+  $("loadCard").hidden = !is24 || $("loadCard").hidden;
+  $("voltCard").hidden = !is24 || $("voltCard").hidden;
+  const [from, to] = is24 ? [zOf(kyiv(nowS()).date), zOf(kyiv(nowS()).date)] : perRange();
+  const len = to - from + 1, today = zOf(kyiv(nowS()).date);
+  $("perTitle").textContent = is24 ? "Последние 24 часа по телеметрии" : `${dmZ(from)} — ${dmZ(to)} · ${len} дн.` + (daysArr.length ? "" : " · архив копится");
+  $("expCard").hidden = !csvUrl;
+
+  if (is24) {   // сутки — по истории событий света
+    const H = M.hist, t1 = nowS(), t0 = t1 - 86400;
+    let off = 0, cnt = 0, mx = 0;
+    for (const h of H) { const a = Math.max(h.s, t0), b = Math.min(h.e, t1); if (b > a && h.st === "n") { off += b - a; cnt++; mx = Math.max(mx, b - a); } }
+    $("supCard").hidden = !H.length;
+    $("aOn").textContent = dur(86400 - off); $("aOff").textContent = off ? dur(off) : "0"; $("aAv").textContent = `${(100 - off / 864).toFixed(1)}%`;
+    $("aCnt").textContent = cnt; $("aAvg").textContent = cnt ? dur(off / cnt) : "—"; $("aMax").textContent = mx ? dur(mx) : "—";
+    $("aOffD").textContent = $("aCntD").textContent = ""; $("aShort").textContent = "";
+    $("aBars").innerHTML = ""; $("aFrom").textContent = $("aTo").textContent = ""; $("aInfo").hidden = true;
+    $("calWrap").hidden = $("hmWrap").hidden = true;
+    const d = daysArr.find(x => x.z === today);
+    $("enCard").hidden = !d; $("bCard").hidden = !d; $("vCard").hidden = true;
+    if (d) { renderEnergy(aggZ(today, today), null, [], false); renderBat(aggZ(today, today), 1); }
+    return;
+  }
+  $("aInfo").hidden = false;
+  const A = aggZ(from, to), B = aggZ(from - len, to - len);
+  const hasB = B.n > 0;
+  $("supCard").hidden = !A.n; $("enCard").hidden = !A.n; $("bCard").hidden = !A.n;
+  if (!A.n) { $("vCard").hidden = true; return; }
+  // доступное время: дни архива, сегодня — до текущего момента
+  if (A.n < len) $("perTitle").textContent += ` · данные есть за ${A.n} дн.`;
+  const span = A.list.reduce((s, d) => s + (d.z === today ? kyiv(nowS()).min * 60 : 86400), 0);
+  $("aOn").textContent = dur(Math.max(0, span - A.off));
+  $("aOff").textContent = A.off ? dur(A.off) : "0";
+  $("aAv").textContent = span ? `${(100 - A.off / span * 100).toFixed(1)}%` : "—";
+  $("aCnt").textContent = A.cnt;
+  $("aAvg").textContent = A.cnt ? dur(A.off / A.cnt) : "—";
+  $("aMax").textContent = A.max ? dur(A.max * 60) : "—";
+  delta($("aOffD"), A.off, hasB ? B.off : null, v => dur(v));
+  delta($("aCntD"), A.cnt, hasB ? B.cnt : null, v => String(v));
+  $("aShort").textContent = (A.short ? `Кратковременных перебоев (< 5 мин): ${A.short}. ` : "") + (hasB ? `Сравнение — с предыдущими ${len} дн.` : "");
+  // столбики: до 90 дней — по дням, год — по месяцам
+  const byZ = new Map(A.list.map(d => [d.z, d]));
+  let items = [];
+  if (len <= 120) for (let z = from; z <= to; z++) { const d = byZ.get(z); items.push({ z, v: d ? d.off / 60 : 0, d, label: dmZ(z) }); }
+  else {
+    const mon = new Map();
+    for (let z = from; z <= to; z++) { const k = dateOfZ(z).slice(0, 7); if (!mon.has(k)) mon.set(k, { v: 0, cnt: 0, n: 0, label: k.slice(5) + "." + k.slice(2, 4) }); const d = byZ.get(z); if (d) { const m = mon.get(k); m.v += d.off / 60; m.cnt += d.cnt; m.n++; } }
+    items = [...mon.values()];
+  }
+  perSel = null;
+  bars($("aBars"), items, x => {
+    $("aInfo").textContent = x.z != null ? (!x.d ? `${x.label}: нет данных` : !x.d.off ? `${x.label}: свет был весь день` :
+      `${x.label}: без света ${dur(x.d.off)} · отключений ${x.d.cnt} · самое долгое ${dur(x.d.max * 60)}`)
+      : `${x.label}: без света ${dur(x.v * 60)} · отключений ${x.cnt} · дней с данными ${x.n}`;
+  });
+  $("aFrom").textContent = items[0]?.label || ""; $("aTo").textContent = items[items.length - 1]?.label || "";
+  $("aInfo").textContent = "Нажмите на столбик";
+  // календарь (от 30 дней)
+  $("calWrap").hidden = len < 28;
+  if (len >= 28) {
+    const cal = $("cal"); cal.innerHTML = ""; cal.classList.toggle("big", len <= 100);
+    const wd = z => (new Date(z * 86400000).getUTCDay() + 6) % 7;   // пн = 0
+    for (let k = 0; k < wd(from); k++) cal.appendChild(el("span"));
+    const mxOff = Math.max(3600, ...A.list.map(d => d.off));
+    for (let z = from; z <= to; z++) {
+      const d = byZ.get(z), c = el("i");
+      if (d && d.off) c.style.background = `color-mix(in srgb, var(--bad) ${Math.round(25 + 75 * d.off / mxOff)}%, #1f1f23)`;
+      else if (d) c.className = "ok";
+      c.onclick = () => { haptic(); $("aInfo").textContent = !d ? `${dmZ(z)}: нет данных` : !d.off ? `${dmZ(z)}: свет был весь день` : `${dmZ(z)}: без света ${dur(d.off)} · отключений ${d.cnt}`; };
+      cal.appendChild(c);
+    }
+  }
+  // тепловая карта часов × дней недели
+  const hmCount = Array.from({ length: 7 }, () => new Array(24).fill(0));
+  let anyMask = false;
+  for (const d of A.list) if (d.mask) { anyMask = true; const w = (new Date(d.z * 86400000).getUTCDay() + 6) % 7; for (let h = 0; h < 24; h++) if (d.mask & (1 << h)) hmCount[w][h]++; }
+  $("hmWrap").hidden = !anyMask || len < 7;
+  if (anyMask) {
+    const mx = Math.max(1, ...hmCount.flat()), hm = $("hm"); hm.innerHTML = "";
+    ["пн", "вт", "ср", "чт", "пт", "сб", "вс"].forEach((n, w) => {
+      const l = el("span"); l.textContent = n; hm.appendChild(l);
+      for (let h = 0; h < 24; h++) { const c = el("i"); if (hmCount[w][h]) c.style.background = `color-mix(in srgb, var(--bad) ${Math.round(20 + 80 * hmCount[w][h] / mx)}%, #1f1f23)`; c.title = `${n} ${h}:00 — ${hmCount[w][h]}`; hm.appendChild(c); }
+    });
+    hm.appendChild(el("span"));
+    for (let h = 0; h < 24; h++) { const l = el("span"); l.textContent = h % 6 ? "" : h; hm.appendChild(l); }
+  }
+  renderEnergy(A, hasB ? B : null, items, len > 120, byZ, from, to);
+  renderBat(A, len);
+  // напряжение по дням
+  $("vCard").hidden = !A.vn;
+  if (A.vn) {
+    $("vMn").textContent = `${A.vmin} В`; $("vMx").textContent = `${A.vmax} В`; $("vAv").textContent = `${Math.round(A.vs / A.vn)} В`;
+    const pts = A.list.filter(d => d.vmin);
+    const series = [
+      { pts: pts.map(d => ({ t: midnight(dateOfZ(d.z)) + 43200, v: d.vmax })), col: "var(--bad)", gap: 90000 },
+      { pts: pts.map(d => ({ t: midnight(dateOfZ(d.z)) + 43200, v: d.vavg })), col: "var(--chg)", gap: 90000 },
+      { pts: pts.map(d => ({ t: midnight(dateOfZ(d.z)) + 43200, v: d.vmin })), col: "var(--bat)", gap: 90000 },
+    ];
+    lineChart($("vChart"), series, { t0: midnight(dateOfZ(from)), t1: midnight(dateOfZ(to)) + 86400, min: Math.min(200, Math.floor(A.vmin / 10) * 10), max: Math.max(260, Math.ceil(A.vmax / 10) * 10), h: 120, fmt: v => `${Math.round(v)} В`, days: true });
+    const bad = pts.filter(d => d.vmin < 207 || d.vmax > 253).length;
+    $("vNote").textContent = `Красная — максимум, синяя — среднее, оранжевая — минимум за день. ` + (bad ? `Дней с выходом за 207–253 В: ${bad}.` : "Выходов за норму 207–253 В не было.");
+  }
+}
+function renderEnergy(A, B, items, monthly, byZ, from, to) {
+  $("eBo").textContent = kwhS(A.bo); $("eGi").textContent = kwhS(A.gi); $("eSo").textContent = A.sock ? kwhS(A.sock) : "—";
+  $("eGiN").textContent = A.gin > 1 ? `ночью ${kwhS(A.gin)}` : "";
+  const td = num("td"), tn = num("tn");
+  $("eCost").textContent = td != null ? `Зарядка стоила ≈ ${((A.gi - A.gin) / 1000 * td + A.gin / 1000 * (tn ?? td)).toFixed(2)} грн (день ${td}, ночь ${tn ?? td} грн/кВт·ч)` +
+    (B ? `, прошлый период ≈ ${((B.gi - B.gin) / 1000 * td + B.gin / 1000 * (tn ?? td)).toFixed(2)} грн` : "") : "Укажите тариф во вкладке «Управление», чтобы видеть стоимость.";
+  if (!byZ) { $("eBars").innerHTML = ""; return; }
+  let it = [];
+  if (!monthly) for (let z = from; z <= to; z++) { const d = byZ.get(z); it.push({ v: d ? d.bo : 0, v2: d ? d.gi : 0, label: dmZ(z) }); }
+  else { const m = new Map(); for (let z = from; z <= to; z++) { const k = dateOfZ(z).slice(0, 7); if (!m.has(k)) m.set(k, { v: 0, v2: 0, label: k.slice(5) + "." + k.slice(2, 4) }); const d = byZ.get(z); if (d) { m.get(k).v += d.bo; m.get(k).v2 += d.gi; } } it = [...m.values()]; }
+  bars($("eBars"), it, x => { $("aInfo"); $("eCost").textContent = `${x.label}: батарея отдала ${kwhS(x.v)}, зарядка от сети ${kwhS(x.v2)}`; }, true);
+}
+function renderBat(A, len) {
+  const cap = num("cap") || 5120;
+  $("bCyc").textContent = (A.bo / cap).toFixed(2);
+  $("bMin").textContent = A.soc <= 100 ? `${A.soc}%` : "—";
+  $("bT").textContent = A.t > -99 ? `${A.t} °C` : "—";
+  $("bNote").textContent = `Отдано ${kwhS(A.bo)}, получено от сети ${kwhS(A.gi)}` + (A.bo > 0 ? ` (КПД цикла по данным ≈ ${Math.min(100, Math.round(A.bo / Math.max(A.gi, 1) * 100))}%, грубо)` : "") +
+    `. Оценка деградации: недостаточно данных — батарея не сообщает реальную ёмкость, нужны месяцы истории полных разрядов.`;
+}
+document.querySelectorAll("#perTabs button").forEach(b => b.onclick = () => {
+  perN = b.dataset.p; perSel = null;
+  document.querySelectorAll("#perTabs button").forEach(x => x.classList.toggle("cur", x === b));
+  if (perN === "c" && !$("perFrom").value) { const t = zOf(kyiv(nowS()).date); $("perFrom").value = dateOfZ(t - 13); $("perTo").value = dateOfZ(t); }
+  haptic(); render();
 });
+$("perFrom").onchange = $("perTo").onchange = () => render();
+$("csvBtn").onclick = () => {
+  if (!csvUrl) return;
+  haptic();
+  if (tg?.downloadFile && tg.platform !== "unknown" && tg.isVersionAtLeast?.("8.0")) tg.downloadFile({ url: csvUrl, file_name: `marstek-${kyiv(nowS()).date}.csv` });
+  else if (tg?.openLink && tg.platform !== "unknown") tg.openLink(csvUrl);
+  else window.open(csvUrl, "_blank");
+};
 
 // ================================================================ управление
 function renderControl(M) {
@@ -980,7 +1237,30 @@ function renderControl(M) {
   const MODES = { Auto: "Собственное потребление", AI: "ИИ", Manual: "UPS / Ручной", Passive: "Пассивный" };
   $("cMode").textContent = MODES[M.mode] || M.mode || "—";
   $("cCap").textContent = KWH(M.cap);
+  renderRep();
 }
+// отчёты и тариф: состояние хранится на плате (rp, td, tn в данных), правим локально и сохраняем одной командой
+let repSel = null;
+function renderRep() {
+  if (repSel == null) {
+    repSel = new Set((p.get("rp") || "").split(""));
+    if (p.has("td")) $("tD").value = num("td"); if (p.has("tn")) $("tN").value = num("tn");
+  }
+  document.querySelectorAll("#repCard .toggle").forEach(t => { t.querySelector(".sw").classList.toggle("on", repSel.has(t.dataset.r)); t.classList.toggle("locked", !canSend); });
+  $("repSave").hidden = !canSend;
+  $("tD").disabled = $("tN").disabled = !canSend;
+  $("repHint").textContent = canSend ? "Отчёты приходят без звука. Тариф нужен для расчёта стоимости зарядки в отчётах и аналитике."
+    : "Изменить можно из кнопки «📊 Панель» в чате.";
+}
+document.querySelectorAll("#repCard .toggle").forEach(t => t.onclick = () => {
+  if (!canSend) return; repSel.has(t.dataset.r) ? repSel.delete(t.dataset.r) : repSel.add(t.dataset.r); haptic(); renderRep();
+});
+$("repSave").onclick = () => {
+  const cmd = { a: "set", rep: ["d", "w", "m"].filter(x => repSel.has(x)).join("") };
+  const td = parseFloat($("tD").value), tn = parseFloat($("tN").value);
+  if (td >= 0 && td < 100) { cmd.td = Math.round(td * 100) / 100; cmd.tn = tn >= 0 && tn < 100 ? Math.round(tn * 100) / 100 : cmd.td; }
+  send(cmd);
+};
 $("sockBtn").onclick = () => send({ a: "sock", on: p.get("sk") === "1" ? 0 : 1 });
 $("autoRow").onclick = () => { if (canSend) send({ a: "auto", on: p.get("au") === "1" ? 0 : 1 }); };
 document.querySelectorAll(".step button").forEach(b => b.onclick = () => {
@@ -1031,22 +1311,56 @@ function renderAI(M, F, ev) {
   $("insights").innerHTML = out.join("");
   renderCalc(M);
 }
-function renderCalc(M) {
-  const box = $("appl");
-  if (!box.children.length) APPL.forEach(([n, w]) => {
-    const c = el("button", "chip"); c.innerHTML = `${n}<div class="hint" style="font-size:11px;font-weight:400">${W(w)}</div>`;
+function allAppl() { return APPL.concat((S.custom || []).map(c => [c[0], c[1], c[2], true])); }
+function rebuildAppl() {
+  const box = $("appl"); box.innerHTML = "";
+  for (const [n, w, , custom] of allAppl()) {
+    const c = el("button", "chip" + (applSel.has(n) ? " cur" : ""));
+    c.innerHTML = `${custom ? "★ " : ""}${n}<div class="hint" style="font-size:11px;font-weight:400">${W(w)}</div>`;
     c.style.minHeight = "52px";
     c.onclick = () => { applSel.has(n) ? applSel.delete(n) : applSel.add(n); c.classList.toggle("cur", applSel.has(n)); haptic(); renderCalc(model()); };
     box.appendChild(c);
+  }
+  const cl = $("customList"); cl.innerHTML = "";
+  (S.custom || []).forEach((c, k) => {
+    const r = el("div", "lrow"); r.innerHTML = `<span>★ ${c[0]} · ${W(c[1])} · ${c[2]} ч/день</span>`;
+    const x = el("button"); x.textContent = "✕"; x.onclick = () => { S.custom.splice(k, 1); applSel.delete(c[0]); saveSettings(); rebuildAppl(); renderCalc(model()); };
+    r.appendChild(x); cl.appendChild(r);
   });
+  const sl = $("scList"); sl.innerHTML = "";
+  (S.scen || []).forEach((sc, k) => {
+    const c = el("button", "chip"); c.innerHTML = `${sc.n}<div class="hint" style="font-size:11px;font-weight:400">${sc.items.length} приб. · удерживайте, чтобы удалить</div>`;
+    c.style.minHeight = "52px";
+    c.onclick = () => { applSel.clear(); sc.items.forEach(n => applSel.add(n)); haptic(); rebuildAppl(); renderCalc(model()); };
+    let tm; c.addEventListener("pointerdown", () => { tm = setTimeout(() => { S.scen.splice(k, 1); saveSettings(); tg?.HapticFeedback?.notificationOccurred("warning"); rebuildAppl(); }, 700); });
+    c.addEventListener("pointerup", () => clearTimeout(tm)); c.addEventListener("pointerleave", () => clearTimeout(tm));
+    sl.appendChild(c);
+  });
+}
+$("cAdd").onclick = () => {
+  const n = $("cName").value.trim(), w = Number($("cW").value), h = Number($("cH").value || 1);
+  if (!n || !(w > 0 && w <= 10000) || !(h > 0 && h <= 24)) { tg?.HapticFeedback?.notificationOccurred("error"); return; }
+  S.custom = (S.custom || []).filter(c => c[0] !== n).concat([[n, Math.round(w), h]]).slice(-20);
+  $("cName").value = $("cW").value = $("cH").value = "";
+  saveSettings(); haptic(); rebuildAppl();
+};
+$("scSave").onclick = () => {
+  const n = $("scName").value.trim();
+  if (!n || !applSel.size) { tg?.HapticFeedback?.notificationOccurred("error"); return; }
+  S.scen = (S.scen || []).filter(x => x.n !== n).concat([{ n, items: [...applSel] }]).slice(-10);
+  $("scName").value = ""; saveSettings(); haptic(); rebuildAppl();
+};
+function renderCalc(M) {
+  if (!$("appl").children.length) rebuildAppl();
   if (!applSel.size || !M.bat) { $("calcOut").textContent = M.bat ? "Выберите приборы" : "Нет данных батареи"; return; }
-  const sel = APPL.filter(a => applSel.has(a[0]));
+  const sel = allAppl().filter(a => applSel.has(a[0]));
   const add = sel.reduce((a, x) => a + x[1], 0), whDay = sel.reduce((a, x) => a + x[1] * x[2], 0);
   const base = M.typLoad ?? 0, total = base + add;
   const a = autonomy(M, total);
   const over = total > S.maxW;
-  $("calcOut").innerHTML = `${M.loadKnown ? "Сейчас" : "Обычно"} ${W(base)} + приборы ${W(add)} = <b>${W(total)}</b>${over ? ` — <span style="color:var(--bad)">больше предела ${W(S.maxW)}, риск перегрузки</span>` : ""}.<br>` +
-    `От батареи хватит на <b>${a == null ? "∞" : dur(a)}</b> (до резерва ${S.reserve}%).<br>` +
+  const lossH = total / 0.9 / M.cap * 100;
+  $("calcOut").innerHTML = `${M.loadKnown ? "Сейчас" : "Обычно"} ${W(base)} + приборы ${W(add)} = <b>${W(total)}</b>${over ? ` — <span style="color:var(--bad)">больше предела ${W(S.maxW)}, риск перегрузки инвертора</span>` : total > S.maxW * 0.8 ? ` — <span style="color:var(--bat)">близко к пределу ${W(S.maxW)}</span>` : ""}.<br>` +
+    `От батареи: <b>−${lossH.toFixed(1)}% заряда в час</b>, хватит на <b>${a == null ? "∞" : dur(a)}</b> (до резерва ${S.reserve}%).<br>` +
     `Типичный расход этих приборов за день ~${KWH(whDay)} = ${(whDay / M.cap * 100).toFixed(0)}% батареи.`;
 }
 
@@ -1062,7 +1376,7 @@ function render() {
   const ev = nextEvents(M);
   if (M.bat) renderHome(M, F, ev); else renderHome(M, { real: { pts: [{ t: 0, soc: 0 }] }, pess: {} }, ev);
   renderSched(M);
-  if (F) renderAnalytics(M, F); else { $("fcCard").hidden = true; renderStats(); }
+  if (F) renderAnalytics(M, F); else { $("fcCard").hidden = true; renderPeriod(M); }
   renderControl(M);
   renderAI(M, F || { real: {}, pess: {} }, ev);
   $("foot").textContent = `Данные на ${whenStr(M.ts)}` + (live ? " · обновляются каждую минуту" : "") +
@@ -1090,6 +1404,8 @@ async function loadLive() {
     if (!r.ok) return false;
     const files = (await r.json()).files || {};
     tele = parseTele(files["tele.txt"]?.content || "");
+    daysArr = parseDays(files["days.txt"]?.content);
+    csvUrl = files["days.csv"]?.raw_url || null;
     const lines = (files["data.txt"]?.content || "").split("\n").filter(Boolean).map(l => l.split("\t"));
     const my = p.get("gr");
     const line = lines.find(l => l[0] === my) || lines[0];
@@ -1097,7 +1413,7 @@ async function loadLive() {
     const np = new URLSearchParams(line[1]);
     if (Number(np.get("ts")) >= Number(p.get("ts") || 0)) {
       if (line[0] !== my) for (const k of ["gr", "yt", "y0", "y1"]) { np.delete(k); if (p.has(k)) np.set(k, p.get(k)); }
-      for (const k of ["kb", "lv"]) if (p.has(k)) np.set(k, p.get(k));
+      for (const k of ["kb", "lv", "rp"]) if (p.has(k)) np.set(k, p.get(k));
       p = np;
     }
     live = true; render(); return true;
